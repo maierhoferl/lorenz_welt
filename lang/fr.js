@@ -659,3 +659,47 @@ TR.tools.spedition[1].push(
   ['Camion à hydrogène', 'Ce camion fait le plein d\'hydrogène. Dans une pile à combustible, l\'hydrogène se combine avec l\'oxygène de l\'air – cela produit du courant pour le moteur, et seule de la vapeur d\'eau sort du pot d\'échappement ! La Suisse a été l\'un des premiers pays à avoir toute une flotte de ces camions.'],
   ['Camion autonome', 'Caméras, radar et lasers regardent tout autour, un ordinateur dirige, freine et accélère. Il n\'est jamais fatigué et garde toujours assez de distance. Pourtant, par sécurité, une personne est à bord et peut intervenir à tout moment.'],
 );
+
+// Niveaux de terrain 310–350 : centre ferroviaire, station météo, port rhénan
+Object.assign(TR.ui, { "Fussballstadion": "Stade de football", "Zoo": "Zoo", "Opernhaus": "Opéra" });
+Object.assign(TR.areas, { bahnzentrum: 'Centre ferroviaire', wetter: 'Station météo', hafen: 'Port rhénan' });
+Object.assign(TR.items, {
+  schotter: 'Ballast', schienen: 'Rails', tunnel: 'Tronçon de tunnel', bergbahn: 'Train à crémaillère', panoramazug: 'Glacier Express',
+  wetterdaten: 'Données météo', wetterballon: 'Ballon-sonde', lawinenbericht: 'Bulletin d\'avalanches', eisbohrkern: 'Carotte de glace', wetterbericht: 'Bulletin météo',
+  container: 'Conteneur', rheinschiff: 'Bateau du Rhin', fest350: 'Fête du port',
+});
+Object.assign(TR.things, {
+  schotterwerk: ["Usine de ballast", "Sous les rails, il y a un lit de pierres anguleuses : le ballast. Les pierres s'accrochent les unes aux autres et répartissent le lourd poids du train sur le sol. L'eau de pluie passe simplement au travers. Dans la carrière, on fait sauter la roche et un concasseur la casse en morceaux gros comme un poing."],
+  walzwerk: ["Laminoir à rails", "Un bloc d'acier incandescent passe encore et encore entre de lourds rouleaux, jusqu'à devenir long et fin, avec en bas un pied large – ainsi le rail tient bien debout. Autrefois, le train faisait « ta-tac, ta-tac » à chaque espace entre deux rails. Aujourd'hui, on soude les rails sur des kilomètres, alors le train roule beaucoup plus doucement."],
+  tunnelbohrer: ["Tunnelier", "Avec 57 kilomètres, le tunnel de base du Gothard est le plus long tunnel ferroviaire du monde. D'énormes tunneliers, longs comme quatre terrains de football, ont creusé la roche avec leurs molettes qui tournent. Ils s'appelaient Heidi, Sissi, Gabi I et Gabi II. Depuis 2016, les trains y passent sous les Alpes, sans aucune montée."],
+  bergbahnwerk: ["Usine de trains à crémaillère", "Si une montagne est trop raide, les roues lisses glissent sur les rails. C'est pourquoi le train à crémaillère a au milieu une crémaillère dentée, et une roue dentée sous le wagon s'y accroche – comme une échelle. Le train du Pilate près de Lucerne est depuis 1889 le train à crémaillère le plus raide du monde : sur 100 mètres, il monte jusqu'à 48 mètres !"],
+  glacierexpress: ["Dépôt du Glacier Express", "Le Glacier Express va de Zermatt à Saint-Moritz – presque huit heures, sur 291 ponts et à travers 91 tunnels. On l'appelle le train express le plus lent du monde, car on doit admirer les montagnes tranquillement. Les wagons ont de grandes fenêtres jusque dans le toit."],
+  wetterwarte: ["Observatoire météo", "Sur le Säntis, on mesure la météo chaque jour depuis 1882. Le thermomètre est accroché dans une petite cabane blanche à fentes : l'air entre, mais pas le soleil – sinon il mesurerait trop chaud. D'autres appareils mesurent le vent, la pluie et la pression de l'air. Avec beaucoup de mesures comme celles-ci dans toute la Suisse, on fait le bulletin météo."],
+  ballonstart: ["Lâcher de ballons-sondes", "À Payerne, dans le canton de Vaud, les météorologues lâchent un ballon-sonde deux fois par jour. En dessous pend un petit appareil qui envoie par radio la température, l'humidité et le vent. Plus haut, l'air est plus léger, alors le ballon gonfle de plus en plus – à plus de 30 kilomètres, il éclate, et l'appareil redescend en parachute."],
+  lawinendienst: ["Service d'alerte avalanches", "En hiver, l'Institut pour l'étude de la neige et des avalanches à Davos écrit chaque jour un bulletin d'avalanches. Pour cela, des spécialistes creusent des trous dans la neige en montagne et regardent les couches : si une couche fragile se trouve sous beaucoup de neige fraîche, tout peut glisser. Le danger a 5 degrés – au degré 4 et 5, mieux vaut rester sur la piste."],
+  gletscherlabor: ["Laboratoire du glacier", "Des chercheurs forent profondément dans la vieille glace et en sortent de longs bâtons de glace : des carottes de glace. Dedans, il y a de minuscules bulles d'air d'autrefois ! Des chercheurs de l'Université de Berne ont ainsi étudié de l'air vieux de 800 000 ans. On apprend comment était le climat autrefois. Les glaciers des Alpes fondent vite aujourd'hui – chaque année, ils rapetissent."],
+  wetterstudio: ["Studio météo de télévision", "La présentatrice météo à la télé se tient en réalité devant un mur vert vide ! Un ordinateur remplace tout ce qui est vert par la carte météo. C'est pourquoi elle ne porte jamais de vert – sinon elle aurait un trou dans le ventre. Les prévisions sont calculées par des superordinateurs : ils découpent l'air en millions de petits cubes et calculent comment chacun change."],
+  containerkran: ["Terminal à conteneurs", "La Suisse n'a pas de mer – mais elle a un port ! À Bâle, des bateaux accostent sur le Rhin et naviguent jusqu'à Rotterdam, au bord de la mer. Beaucoup de marchandises voyagent dans des conteneurs : de grandes caisses en acier qui ont la même taille partout dans le monde. Ainsi, elles vont sur chaque bateau, chaque train et chaque camion."],
+  schiffswerft: ["Chantier naval", "Un bateau du Rhin est long et plat, pour naviguer même quand il y a peu d'eau et passer sous les ponts. Un seul transporte à peu près autant que 100 camions ! À l'arrière vit le capitaine avec sa famille – parfois il y a même une voiture à bord pour se déplacer à terre."],
+  hafenfest: ["Fête du port", "Trois cent cinquante niveaux de terrain – direction l'eau ! En été, à Bâle, des milliers de gens nagent dans le Rhin et se laissent porter par le courant. Leurs habits sont dans un sac étanche, le « Wickelfisch » (poisson à enrouler). À ta fête, le bateau du Rhin accoste, le Glacier Express siffle, la météo annonce du soleil – et le soir, il y a un feu d'artifice !"],
+});
+Object.assign(TR.tools, {
+  gleisbau: ["Outils de construction de voies", [
+    ["Mains", "Ramasser les pierres du ballast à la main ? Elles sont pointues et lourdes – aïe !"],
+    ["Pioche et fourche", "Avec la fourche à ballast, tu pelles les pierres, mais pas le sable fin – il tombe entre les dents. Avec la pioche, tu ameublis le ballast tassé."],
+    ["Bourreuse", "La bourreuse soulève un peu la voie et tasse le ballast sous les traverses en le secouant avec des barres de fer. Ainsi, le rail est de nouveau bien droit."],
+    ["Train de pose de voies", "Un long train de chantier enlève devant les vieux rails, nettoie le ballast et pose derrière tout de suite de nouveaux rails – comme une fermeture éclair. CONSTRUIT AUTOMATIQUEMENT !"],
+  ]],
+  messgeraete: ["Instruments météo", [
+    ["Mains", "Mouille ton doigt et tiens-le dans le vent : là où il devient frais, c'est de là que vient le vent. C'est un début !"],
+    ["Thermomètre", "Dans le thermomètre, il y a un liquide rouge. Quand il fait chaud, il se dilate et monte dans le petit tube."],
+    ["Radar météo", "Cinq radars météo sur des montagnes surveillent toute la Suisse. Ils envoient des ondes radio – si elles touchent des gouttes de pluie, un écho revient. Ainsi, on voit arriver la pluie et les orages."],
+    ["Station météo automatique", "La station mesure tout toute seule et envoie de nouvelles valeurs à l'ordinateur toutes les 10 minutes – même la nuit et dans une tempête de neige. MESURE AUTOMATIQUEMENT !"],
+  ]],
+  hafengeraete: ["Équipement portuaire", [
+    ["Mains", "Pousser un conteneur à la main ? Il pèse autant que dix voitures – aucune chance !"],
+    ["Chariot élévateur", "Un chariot élévateur soulève les caisses avec deux longues fourches. À l'arrière, il a un lourd contrepoids pour ne pas basculer vers l'avant."],
+    ["Portique", "Le portique se tient sur des jambes au-dessus des rails. Son chariot va et vient et soulève les conteneurs du bateau jusqu'au train."],
+    ["Terminal automatique", "Des ordinateurs savent où se trouve chaque conteneur et où il doit aller. Grues et véhicules roulent sans aucun conducteur. CHARGE AUTOMATIQUEMENT !"],
+  ]],
+});

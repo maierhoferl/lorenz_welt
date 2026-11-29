@@ -3169,6 +3169,34 @@ const BIZ = {
     line('#555', 2, x, y - 82, x, y - 96); ctx.fillStyle = '#d52b1e'; ctx.fillRect(x, y - 96, 12, 8);
     emblem(x - 30, y - 70, t, 18); sign(x, y - 46, bname(t));
   },
+  bahnzentrum(x, y, t) { // Bahnhofshalle mit Bogendach, roter Streifen und Bahnhofsuhr
+    ellipse(x + 6, y, 62, 9, 'rgba(0,0,0,.22)');
+    ctx.fillStyle = '#d8cdb8'; ctx.fillRect(x - 56, y - 46, 112, 46); ctx.fillStyle = '#d52b1e'; ctx.fillRect(x - 56, y - 18, 112, 5);
+    ctx.fillStyle = '#6a7078'; ctx.beginPath(); ctx.ellipse(x, y - 46, 60, 26, 0, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#bfe0f5'; ctx.beginPath(); ctx.ellipse(x, y - 46, 48, 18, 0, Math.PI, 0); ctx.fill();
+    ctx.strokeStyle = '#6a7078'; ctx.lineWidth = 2; ctx.beginPath(); for (let i = -3; i <= 3; i++) { ctx.moveTo(x + i * 12, y - 46); ctx.lineTo(x + i * 14, y - 46 - 18 * Math.sqrt(1 - (i / 4) ** 2)); } ctx.stroke();
+    ctx.fillStyle = '#3a3a3a'; ctx.beginPath(); ctx.arc(x, y - 34, 18, Math.PI, 0); ctx.lineTo(x + 18, y); ctx.lineTo(x - 18, y); ctx.fill(); // Gleis-Tor
+    line('#8a8a8a', 2, x - 10, y, x - 6, y - 14); line('#8a8a8a', 2, x + 10, y, x + 6, y - 14);
+    ellipse(x + 38, y - 36, 8, 8, '#fff'); line('#222', 1.5, x + 38, y - 36, x + 38, y - 42); const a = time * 0.5; line('#d52b1e', 1, x + 38, y - 36, x + 38 + Math.sin(a) * 6, y - 36 - Math.cos(a) * 6); // Bahnhofsuhr, roter Sekundenzeiger
+    win(x - 48, y - 40, 16, 16, t.working);
+    emblem(x - 30, y - 78, t); sign(x, y - 56, bname(t));
+  },
+  wetter(x, y, t) { // weisses Messhaus mit Radar-Kugel und drehendem Schalenkreuz
+    house(x, y, 96, 46, '#f2f2ee', '#5a7a9a', 22);
+    ellipse(x + 30, y - 84, 14, 14, '#f8f8f8'); ctx.fillStyle = '#c8ccd4'; ctx.fillRect(x + 26, y - 72, 8, 6); // Radar-Kugel
+    line('#666', 2, x - 30, y - 68, x - 30, y - 90); ctx.save(); ctx.translate(x - 30, y - 90); ctx.rotate(t.working ? time * 6 : 0);
+    for (let i = 0; i < 3; i++) { ctx.rotate(2.09); line('#666', 1.5, 0, 0, 10, 0); ellipse(10, 0, 3, 3, '#d52b1e'); } ctx.restore(); // Schalenkreuz misst den Wind
+    for (const wx of [-38, 18]) win(x + wx, y - 36, 18, 16, t.working); door(x, y, 18, 28, '#4a5a6a');
+    emblem(x, y - 80, t, 18); sign(x, y - 56, bname(t));
+  },
+  hafen(x, y, t) { // Lagerhaus aus Backstein mit gestapelten Containern und Anker
+    ellipse(x + 6, y, 62, 9, 'rgba(0,0,0,.22)');
+    ctx.fillStyle = '#9a4a32'; ctx.fillRect(x - 56, y - 54, 74, 54); ctx.fillStyle = '#7a3a26'; ctx.beginPath(); ctx.moveTo(x - 60, y - 54); ctx.lineTo(x - 19, y - 74); ctx.lineTo(x + 22, y - 54); ctx.fill();
+    ctx.fillStyle = '#5a5f66'; ctx.fillRect(x - 36, y - 30, 30, 30); win(x - 50, y - 46, 12, 12, t.working); win(x - 2, y - 46, 12, 12, t.working);
+    [['#2f6fc4', 0, 0], ['#d52b1e', 0, 1], ['#f2a81a', 1, 0]].forEach(([c, r, k]) => { ctx.fillStyle = c; ctx.fillRect(x + 22 + r * 2, y - 16 - k * 16, 34, 15); ctx.fillStyle = 'rgba(0,0,0,.2)'; for (let i = 1; i < 6; i++) ctx.fillRect(x + 22 + r * 2 + i * 6, y - 16 - k * 16, 1, 15); });
+    ctx.font = '16px system-ui'; ctx.textAlign = 'center'; ctx.fillText('⚓', x - 19, y - 58);
+    emblem(x + 38, y - 44, t, 18); sign(x - 10, y - 8, bname(t));
+  },
 };
 for (const [k, d] of Object.entries(THINGS)) if (AREAS[d.area].hub && d.kind === 'factory') DRAW[k] = BIZ[d.area];
 const crateOf = (t, x, y, c) => { if (t.store > 0) crate(x, y, c, Math.min(t.store, 12)); };
@@ -3311,6 +3339,37 @@ DRAW.buehne = (x, y, t) => { // Konzertbühne mit Dach, Lautsprechern und farbig
   crateOf(t, x - 66, y + 4, '#e870b0');
 };
 Object.assign(HGT, { schneekanone: 70, sternwarte: 86, protonenquelle: 66, glassammel: 46, alteisen: 80, buehne: 92 });
+DRAW.schotterwerk = (x, y, t) => { // Brechmaschine, Förderband wirft Steine auf den Schotterhaufen
+  const g = grown(t);
+  ellipse(x, y, 60, 9, 'rgba(0,0,0,.22)');
+  ctx.fillStyle = '#8a8a86'; ctx.beginPath(); ctx.moveTo(x - 10, y); ctx.lineTo(x + 20, y - 10 - g * 26); ctx.lineTo(x + 52, y); ctx.fill();
+  for (let i = 0; i < 9; i++) if (i < 2 + g * 7) ellipse(x + 2 + (i * 13) % 44, y - 4 - (i % 3) * (3 + g * 6), 3, 2.4, i % 2 ? '#6a6a66' : '#a8a8a2');
+  ctx.fillStyle = '#e07a1a'; ctx.fillRect(x - 54, y - 40, 30, 40); ctx.fillStyle = '#5a5f66'; ctx.fillRect(x - 50, y - 50, 22, 10); // Brecher
+  line('#333', 4, x - 26, y - 34, x + 18, y - 44); line('#666', 2, x - 2, y - 38, x - 2, y);
+  for (let i = 0; i < 4; i++) { const k = (time * 0.7 + i / 4) % 1; ellipse(x - 26 + k * 44, y - 37 - k * 10, 2.4, 2, '#7a7a76'); }
+  crateOf(t, x - 66, y + 4, '#8a8a86');
+};
+DRAW.wetterwarte = (x, y, t) => { // weisses Wetterhäuschen mit Schlitzen, Windfahne; Sonne und Wolke erscheinen
+  const g = grown(t);
+  ellipse(x, y, 50, 8, 'rgba(0,0,0,.2)');
+  line('#777', 3, x - 26, y, x - 26, y - 30); line('#777', 3, x - 2, y, x - 2, y - 30);
+  ctx.fillStyle = '#fafafa'; ctx.fillRect(x - 32, y - 56, 36, 28); ctx.fillStyle = '#ccc'; for (let yy = y - 52; yy < y - 30; yy += 5) ctx.fillRect(x - 30, yy, 32, 1.5); // Lamellen
+  ctx.fillStyle = '#e8e8e8'; ctx.beginPath(); ctx.moveTo(x - 36, y - 56); ctx.lineTo(x - 14, y - 66); ctx.lineTo(x + 8, y - 56); ctx.fill();
+  line('#555', 2, x + 30, y, x + 30, y - 64); ctx.save(); ctx.translate(x + 30, y - 64); ctx.scale(Math.cos(time * 0.4 + t.id) > 0 ? 1 : -1, 1); ctx.fillStyle = '#d52b1e'; ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(16, 0); ctx.lineTo(0, 3); ctx.fill(); ctx.restore();
+  ctx.font = '14px system-ui'; ctx.textAlign = 'center'; if (g > 0.3) ctx.fillText('☀️', x - 30, y - 78); if (g > 0.7) ctx.fillText('☁️', x - 6, y - 82 + Math.sin(time) * 2);
+  crateOf(t, x + 56, y + 4, '#e86a4a');
+};
+DRAW.containerkran = (x, y, t) => { // Wasser, Containerbrücke hebt Container, der Stapel wächst
+  const g = grown(t);
+  ctx.fillStyle = '#4a86b4'; ctx.fillRect(x - 60, y - 6, 120, 10); ctx.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 6; i++) ctx.fillRect(x - 56 + ((i * 23 + time * 8) % 110), y - 3, 8, 1.5);
+  const c = ['#2f6fc4', '#d52b1e', '#2f9a4e', '#f2a81a', '#7a4fa3', '#1fa39a'];
+  for (let i = 0; i < 6; i++) if (i < 1 + g * 5) { ctx.fillStyle = c[i]; ctx.fillRect(x - 12 + (i % 3) * 22, y - 18 - Math.floor(i / 3) * 12, 21, 11); }
+  line('#e05a1a', 4, x - 46, y, x - 46, y - 76, x + 50, y - 76); line('#e05a1a', 4, x + 40, y, x + 40, y - 76); line('#e05a1a', 2, x - 46, y - 56, x - 30, y - 76);
+  const kx = x - 30 + (Math.sin(time * 0.6 + t.id) + 1) * 30, ky = y - 50 + Math.cos(time * 0.6 + t.id) * 10;
+  ctx.fillStyle = '#444'; ctx.fillRect(kx - 6, y - 80, 12, 6); line('#333', 1.2, kx - 4, y - 74, kx - 4, ky, kx + 4, ky, kx + 4, y - 74); ctx.fillStyle = c[(t.id || 0) % 6]; ctx.fillRect(kx - 10, ky, 20, 10);
+  crateOf(t, x - 66, y + 4, '#2f6fc4');
+};
+Object.assign(HGT, { schotterwerk: 60, wetterwarte: 90, containerkran: 84 });
 const topOf = t => { const p = pos(t); return p.y - (HGT[t.type] || 110); };
 
 // Werkzeuge am Spieler: Transport immer, Ernte-Werkzeug nur während des Erntens

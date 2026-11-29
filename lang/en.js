@@ -659,3 +659,47 @@ TR.tools.spedition[1].push(
   ['Hydrogen truck', 'This truck fills up with hydrogen. In a fuel cell the hydrogen combines with oxygen from the air – this makes electricity for the motor, and only water vapour comes out of the exhaust! Switzerland was one of the first countries to have a whole fleet of these trucks.'],
   ['Self-driving truck', 'Cameras, radar and lasers look all around, and a computer steers, brakes and accelerates. It never gets tired and always keeps enough distance. Still, for safety a person rides along who can step in at any time.'],
 );
+
+// Land levels 310–350: railway centre, weather station, Rhine port
+Object.assign(TR.ui, { "Fussballstadion": "Football stadium", "Zoo": "Zoo", "Opernhaus": "Opera house" });
+Object.assign(TR.areas, { bahnzentrum: 'Railway centre', wetter: 'Weather station', hafen: 'Rhine port' });
+Object.assign(TR.items, {
+  schotter: 'Ballast stones', schienen: 'Rails', tunnel: 'Tunnel section', bergbahn: 'Rack railway', panoramazug: 'Glacier Express',
+  wetterdaten: 'Weather data', wetterballon: 'Weather balloon', lawinenbericht: 'Avalanche bulletin', eisbohrkern: 'Ice core', wetterbericht: 'Weather forecast',
+  container: 'Container', rheinschiff: 'Rhine barge', fest350: 'Harbour festival',
+});
+Object.assign(TR.things, {
+  schotterwerk: ["Ballast works", "Under the rails lies a bed of sharp-edged stones: the ballast. The stones hook into each other and spread the heavy weight of the train onto the ground. Rainwater simply runs through. In the quarry, rock is blasted and broken into fist-sized pieces in a crushing machine."],
+  walzwerk: ["Rail rolling mill", "A glowing block of steel is pressed again and again between heavy rollers until it is long and thin and wide like a foot at the bottom – so the rail stands firmly. Trains used to go 'clickety-clack' at every gap between two rails. Today the rails are welded together for kilometres, so the train runs much more quietly."],
+  tunnelbohrer: ["Tunnel boring machine", "At 57 kilometres, the Gotthard Base Tunnel is the longest railway tunnel in the world. Giant boring machines, as long as four football pitches, ate their way through the rock with spinning cutters. They were called Heidi, Sissi, Gabi I and Gabi II. Since 2016 trains have travelled through it under the Alps, without going uphill at all."],
+  bergbahnwerk: ["Rack railway works", "If a mountain is too steep, smooth wheels slip on the rails. So a rack railway has a toothed rail in the middle, and a cogwheel under the carriage grips into it – like a ladder. The Pilatus railway near Lucerne has been the steepest rack railway in the world since 1889: over 100 metres it climbs up to 48 metres!"],
+  glacierexpress: ["Glacier Express depot", "The Glacier Express runs from Zermatt to St. Moritz – almost eight hours, over 291 bridges and through 91 tunnels. It is called the slowest express train in the world, because you're meant to enjoy the mountains in peace. The carriages have big windows reaching up into the roof."],
+  wetterwarte: ["Weather observatory", "On the Säntis the weather has been measured every day since 1882. The thermometer hangs in a little white hut with slits: the air gets in, but not the sun – otherwise it would measure too warm. Other instruments measure wind, rain and air pressure. Lots of measurements like this from all over Switzerland make the weather forecast."],
+  ballonstart: ["Weather balloon launch", "In Payerne in canton Vaud, meteorologists launch a weather balloon twice every day. Underneath hangs a small instrument that radios back temperature, humidity and wind. Higher up the air is thinner, so the balloon puffs up more and more – at over 30 kilometres it bursts, and the instrument floats back down on a parachute."],
+  lawinendienst: ["Avalanche warning service", "In winter the Institute for Snow and Avalanche Research in Davos writes an avalanche bulletin every day. Experts dig holes in the snow in the mountains and look at the layers: if a loose layer lies under lots of new snow, everything can slide. The danger has 5 levels – at levels 4 and 5 you'd better stay on the piste."],
+  gletscherlabor: ["Glacier lab", "Researchers drill deep into old ice and pull out long sticks of ice: ice cores. Inside are tiny air bubbles from long ago! Researchers at the University of Bern have studied air this way that is 800,000 years old. It tells us what the climate used to be like. The glaciers in the Alps are melting fast today – they get smaller every year."],
+  wetterstudio: ["Weather TV studio", "The weather presenter on TV is really standing in front of an empty green wall! A computer replaces everything green with the weather map. That's why she never wears green – otherwise she'd have a hole in her tummy. Supercomputers work out the forecast: they divide the air into millions of little cubes and calculate how each one changes."],
+  containerkran: ["Container terminal", "Switzerland has no sea – but it has a port! In Basel, ships tie up on the Rhine and sail all the way to Rotterdam on the sea. Many goods travel in containers: big steel boxes that are the same size all over the world. So they fit on every ship, every train and every truck."],
+  schiffswerft: ["Shipyard", "A Rhine barge is long and flat so it can sail even when the water is low and fit under the bridges. One carries as much cargo as about 100 trucks! The captain lives at the back with their family – sometimes there's even a car on board to drive around on land."],
+  hafenfest: ["Harbour festival", "Three hundred and fifty land levels – off to the water! In summer thousands of people swim in the Rhine in Basel and let the current carry them along. Their clothes are in a waterproof bag called a 'Wickelfisch' (wrap fish). At your festival the Rhine barge docks, the Glacier Express whistles, the forecast says sunshine – and in the evening there are fireworks!"],
+});
+Object.assign(TR.tools, {
+  gleisbau: ["Track-building tools", [
+    ["Hands", "Picking up ballast stones by hand? They're sharp and heavy – ouch!"],
+    ["Pickaxe and fork", "With the ballast fork you shovel stones but not the fine sand – the sand falls through the prongs. With the pickaxe you loosen trodden-down ballast."],
+    ["Tamping machine", "The tamping machine lifts the track a little and shakes the ballast tight under the sleepers with iron rods. Then the rail lies perfectly straight again."],
+    ["Track-laying train", "A long work train picks up the old rails at the front, cleans the ballast and lays new rails at the back – like a zip. BUILDS AUTOMATICALLY!"],
+  ]],
+  messgeraete: ["Weather instruments", [
+    ["Hands", "Lick your finger and hold it in the wind: where it feels cool is where the wind is coming from. A start!"],
+    ["Thermometer", "There's a red liquid inside the thermometer. When it gets warm, it expands and climbs up the thin tube."],
+    ["Weather radar", "Five weather radars on mountains look out over all of Switzerland. They send out radio waves – if these hit raindrops, an echo comes back. That's how you see rain and thunderstorms coming."],
+    ["Automatic weather station", "The station measures everything by itself and sends new values to the computer every 10 minutes – even at night and in a snowstorm. MEASURES AUTOMATICALLY!"],
+  ]],
+  hafengeraete: ["Port equipment", [
+    ["Hands", "Pushing a container by hand? It weighs as much as ten cars – no chance!"],
+    ["Forklift", "A forklift lifts boxes with two long forks. At the back it has a heavy counterweight so it doesn't tip forwards."],
+    ["Gantry crane", "The gantry crane stands on legs over the tracks. Its trolley runs back and forth and lifts the containers from the ship onto the train."],
+    ["Automated terminal", "Computers know where every container is and where it has to go. Cranes and vehicles drive with no driver at all. LOADS AUTOMATICALLY!"],
+  ]],
+});

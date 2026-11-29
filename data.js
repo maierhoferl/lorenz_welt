@@ -183,6 +183,20 @@ const ITEMS = {
   film:        { name: 'Film',              icon: '🎬', price: 600 },
   feuerwerk:   { name: 'Feuerwerk',         icon: '🎆', price: 110 },
   fest300:     { name: 'Dreihunderter-Fest', icon: '🎉', price: 16000 },
+  // Land 310–350: Bahn-Zentrum, Wetter-Station, Rheinhafen
+  schotter:    { name: 'Schotter',          icon: '🪨', price: 18 },
+  schienen:    { name: 'Schienen',          icon: '🛤️', price: 200 },
+  tunnel:      { name: 'Tunnel-Stück',      icon: '🚇', price: 900 },
+  bergbahn:    { name: 'Zahnradbahn',       icon: '🚞', price: 1600 },
+  panoramazug: { name: 'Glacier Express',   icon: '🚆', price: 5200 },
+  wetterdaten: { name: 'Wetterdaten',       icon: '🌡️', price: 17 },
+  wetterballon: { name: 'Wetterballon',     icon: '🌥️', price: 160 },
+  lawinenbericht: { name: 'Lawinen-Bulletin', icon: '⚠️', price: 300 },
+  eisbohrkern: { name: 'Eisbohrkern',       icon: '🧊', price: 700 },
+  wetterbericht: { name: 'Wetterbericht',   icon: '📺', price: 1500 },
+  container:   { name: 'Container',         icon: '📦', price: 20 },
+  rheinschiff: { name: 'Rheinschiff',       icon: '🚢', price: 1800 },
+  fest350:     { name: 'Hafenfest',         icon: '🎊', price: 22000 },
 };
 
 const THINGS = {
@@ -653,6 +667,49 @@ const THINGS = {
   bundesfeier: { kind: 'factory', name: 'Dreihunderter-Fest', icon: '🎉', area: 'festplatz', price: 700000, land: 300,
     in: { feuerwerk: 3, film: 1, mondbasis: 1, formel: 1, winterferien: 1, ebike: 1 }, item: 'fest300', n: 1, time: 20,
     info: 'Dreihundert Land-Stufen – das wird gefeiert wie am 1. August! Am Nationalfeiertag erinnert sich die Schweiz an den Bund von 1291 auf dem Rütli. Überall brennen Höhenfeuer auf den Bergen, Kinder tragen Lampions, und abends knallt das Feuerwerk. An deinem Fest ist alles dabei: Winterferien, Mond-Station, Einstein-Formel, E-Bike, Film – und Feuerwerk!' },
+  // ===== Land 310–350 =====
+  // ----- 🚆 Bahn-Zentrum: ab 310 -----
+  schotterwerk: { kind: 'grow', name: 'Schotterwerk', icon: '🪨', area: 'bahnzentrum', price: 540000, land: 310,
+    item: 'schotter', n: 6, time: 40, tool: 'gleisbau',
+    info: 'Unter den Schienen liegt ein Bett aus kantigen Steinen: der Schotter. Die Steine verhaken sich ineinander und verteilen das schwere Gewicht vom Zug auf den Boden. Regenwasser läuft einfach hindurch. Im Steinbruch wird Fels gesprengt und in einer Brechmaschine in faustgrosse Stücke zerkleinert.' },
+  walzwerk: { kind: 'factory', name: 'Schienen-Walzwerk', icon: '🛤️', area: 'bahnzentrum', price: 550000, land: 310,
+    in: { stahl: 3, strom: 1 }, item: 'schienen', n: 1, time: 10,
+    info: 'Ein glühender Stahlblock wird immer wieder zwischen schweren Walzen hindurchgedrückt, bis er lang und dünn ist und unten breit wie ein Fuss – so steht die Schiene fest. Früher machte der Zug „ta-tack, ta-tack“ bei jeder Lücke zwischen zwei Schienen. Heute schweisst man die Schienen kilometerlang zusammen, darum fährt der Zug viel leiser.' },
+  tunnelbohrer: { kind: 'factory', name: 'Tunnelbohr-Maschine', icon: '🚇', area: 'bahnzentrum', price: 570000, land: 310,
+    in: { schienen: 2, schotter: 4, strom: 2 }, item: 'tunnel', n: 1, time: 13,
+    info: 'Der Gotthard-Basistunnel ist mit 57 Kilometern der längste Eisenbahntunnel der Welt. Riesige Bohrmaschinen, so lang wie vier Fussballfelder, frassen sich mit drehenden Meisseln durch den Fels. Sie hiessen Heidi, Sissi, Gabi I und Gabi II. Seit 2016 fahren die Züge darin unter den Alpen hindurch, ganz ohne Bergauf.' },
+  bergbahnwerk: { kind: 'factory', name: 'Zahnradbahn-Werk', icon: '🚞', area: 'bahnzentrum', price: 590000, land: 320,
+    in: { schienen: 2, zahnrad: 2, lok: 1 }, item: 'bergbahn', n: 1, time: 14,
+    info: 'Ist ein Berg zu steil, rutschen die glatten Räder auf den Schienen. Darum liegt bei der Zahnradbahn in der Mitte eine Zahnstange, und ein Zahnrad unter dem Wagen greift hinein – wie eine Leiter. Die Pilatusbahn bei Luzern ist seit 1889 die steilste Zahnradbahn der Welt: Auf 100 Meter geht es bis zu 48 Meter hinauf!' },
+  glacierexpress: { kind: 'factory', name: 'Glacier-Express-Depot', icon: '🚆', area: 'bahnzentrum', price: 620000, land: 320,
+    in: { bergbahn: 1, tunnel: 1, winterferien: 1, schokolade: 1 }, item: 'panoramazug', n: 1, time: 18,
+    info: 'Der Glacier Express fährt von Zermatt nach St. Moritz – fast acht Stunden lang, über 291 Brücken und durch 91 Tunnel. Man nennt ihn den langsamsten Schnellzug der Welt, denn man soll in Ruhe die Berge anschauen. Die Wagen haben grosse Fenster bis ins Dach.' },
+  // ----- 🌦️ Wetter-Station: ab 330 -----
+  wetterwarte: { kind: 'grow', name: 'Wetterwarte', icon: '🌡️', area: 'wetter', price: 620000, land: 330,
+    item: 'wetterdaten', n: 6, time: 40, tool: 'messgeraete',
+    info: 'Auf dem Säntis wird seit 1882 jeden Tag das Wetter gemessen. Das Thermometer hängt in einem weissen Häuschen mit Schlitzen: Die Luft kommt hinein, aber keine Sonne – sonst würde es zu warm messen. Dazu messen Geräte Wind, Regen und Luftdruck. Aus vielen solchen Messungen in der ganzen Schweiz entsteht der Wetterbericht.' },
+  ballonstart: { kind: 'factory', name: 'Wetterballon-Start', icon: '🌥️', area: 'wetter', price: 630000, land: 330,
+    in: { wasserstoff: 1, wetterdaten: 2, chip: 1 }, item: 'wetterballon', n: 1, time: 10,
+    info: 'In Payerne im Kanton Waadt lassen Meteorologen jeden Tag zweimal einen Wetterballon steigen. Unten hängt ein kleines Messgerät, das per Funk Temperatur, Feuchtigkeit und Wind meldet. Weiter oben ist die Luft dünner, darum bläht sich der Ballon immer mehr auf – in über 30 Kilometern Höhe platzt er, und das Gerät schwebt am Fallschirm zurück.' },
+  lawinendienst: { kind: 'factory', name: 'Lawinen-Warndienst', icon: '⚠️', area: 'wetter', price: 640000, land: 330,
+    in: { wetterdaten: 3, schnee: 2 }, item: 'lawinenbericht', n: 1, time: 10,
+    info: 'Im Winter schreibt das Institut für Schnee- und Lawinenforschung in Davos jeden Tag ein Lawinen-Bulletin. Dafür graben Fachleute in den Bergen Löcher in den Schnee und schauen sich die Schichten an: Liegt eine lockere Schicht unter viel Neuschnee, kann alles abrutschen. Die Gefahr hat 5 Stufen – bei Stufe 4 und 5 bleibt man besser auf der Piste.' },
+  gletscherlabor: { kind: 'factory', name: 'Gletscher-Labor', icon: '🧊', area: 'wetter', price: 660000, land: 340,
+    in: { wetterdaten: 2, schnee: 3, strom: 2 }, item: 'eisbohrkern', n: 1, time: 13,
+    info: 'Forschende bohren tief in altes Eis und ziehen lange Eis-Stangen heraus: Eisbohrkerne. Darin stecken winzige Luftbläschen von früher! Forscher der Uni Bern haben so Luft untersucht, die 800 000 Jahre alt ist. Daraus lernt man, wie das Klima früher war. Die Gletscher in den Alpen schmelzen heute schnell – jedes Jahr werden sie kleiner.' },
+  wetterstudio: { kind: 'factory', name: 'Wetter-Fernsehstudio', icon: '📺', area: 'wetter', price: 690000, land: 340,
+    in: { wetterballon: 1, lawinenbericht: 1, rechenzeit: 1, film: 1 }, item: 'wetterbericht', n: 1, time: 15,
+    info: 'Die Wetterfee im Fernsehen steht in Wirklichkeit vor einer leeren grünen Wand! Ein Computer ersetzt alles Grüne durch die Wetterkarte. Darum trägt sie nie etwas Grünes – sonst hätte sie ein Loch im Bauch. Die Vorhersage rechnen Supercomputer aus: Sie teilen die Luft in Millionen kleine Würfel und berechnen, wie sich jeder verändert.' },
+  // ----- ⚓ Rheinhafen: ab 350 -----
+  containerkran: { kind: 'grow', name: 'Container-Terminal', icon: '📦', area: 'hafen', price: 700000, land: 350,
+    item: 'container', n: 6, time: 40, tool: 'hafengeraete',
+    info: 'Die Schweiz hat kein Meer – aber einen Hafen! In Basel legen Schiffe am Rhein an, die bis nach Rotterdam ans Meer fahren. Viele Waren reisen in Containern: grossen Stahlkisten, die auf der ganzen Welt gleich gross sind. So passen sie auf jedes Schiff, jeden Zug und jeden Lastwagen.' },
+  schiffswerft: { kind: 'factory', name: 'Schiffswerft', icon: '🚢', area: 'hafen', price: 720000, land: 350,
+    in: { container: 4, stahl: 3, strom: 2 }, item: 'rheinschiff', n: 1, time: 14,
+    info: 'Ein Rheinschiff ist lang und flach, damit es auch bei wenig Wasser fährt und unter den Brücken durchpasst. Eines trägt so viel Ladung wie etwa 100 Lastwagen! Hinten wohnt der Kapitän mit seiner Familie, manchmal steht sogar ein Auto an Bord, mit dem sie an Land fahren.' },
+  hafenfest: { kind: 'factory', name: 'Hafenfest', icon: '🎊', area: 'hafen', price: 900000, land: 350,
+    in: { rheinschiff: 1, panoramazug: 1, wetterbericht: 1, eisbohrkern: 1, feuerwerk: 2 }, item: 'fest350', n: 1, time: 20,
+    info: 'Dreihundertfünfzig Land-Stufen – ab ans Wasser! Im Sommer schwimmen in Basel Tausende im Rhein und lassen sich von der Strömung mittragen. Ihre Kleider stecken in einem wasserdichten Sack, dem „Wickelfisch“. An deinem Fest legt das Rheinschiff an, der Glacier Express pfeift, der Wetterbericht sagt Sonne – und abends gibt es Feuerwerk!' },
 
   zentrifuge: { kind: 'factory', name: 'Milch-Zentrifuge', icon: '🌀', area: 'dorf', price: 350,
     in: { milch: 3 }, item: 'sahne', n: 1, time: 6,
@@ -921,6 +978,24 @@ const TOOLS = {
     { name: 'Mischpult', speed: 5, price: 96000, info: 'Am Mischpult hat jedes Mikrofon einen eigenen Schieberegler. Der Tontechniker macht Gesang lauter oder Trommeln leiser, bis alles schön zusammen klingt.' },
     { name: 'Lichtshow-Computer', speed: 20, price: 290000, auto: true, info: 'Ein Computer steuert Licht, Ton und Leinwand im Takt der Musik – hunderte Scheinwerfer auf einmal. LÄUFT AUTOMATISCH!' },
   ]},
+  gleisbau: { name: 'Gleisbau-Geräte', icon: '🦺', land: 310, levels: [
+    { name: 'Hände', speed: 1, price: 0, info: 'Schotter-Steine von Hand aufsammeln? Die sind kantig und schwer – autsch!' },
+    { name: 'Pickel und Gabel', speed: 2, price: 34000, info: 'Mit der Schottergabel schaufelst du Steine, aber keinen feinen Sand – der fällt durch die Zinken. Mit dem Pickel lockerst du festgetretenen Schotter.' },
+    { name: 'Stopfmaschine', speed: 5, price: 102000, info: 'Die Stopfmaschine hebt das Gleis ein wenig an und rüttelt mit Eisenstangen den Schotter fest unter die Schwellen. So liegt die Schiene wieder ganz gerade.' },
+    { name: 'Gleisbau-Zug', speed: 20, price: 310000, auto: true, info: 'Ein langer Bauzug nimmt vorne die alten Schienen auf, reinigt den Schotter und legt hinten gleich neue Schienen hin – wie ein Reissverschluss. BAUT AUTOMATISCH!' },
+  ]},
+  messgeraete: { name: 'Wetter-Instrumente', icon: '🌡️', land: 330, levels: [
+    { name: 'Hände', speed: 1, price: 0, info: 'Den Finger nass machen und in den Wind halten: Wo es kühl wird, kommt der Wind her. Ein Anfang!' },
+    { name: 'Thermometer', speed: 2, price: 36000, info: 'Im Thermometer steckt eine rote Flüssigkeit. Wird es warm, dehnt sie sich aus und steigt im dünnen Röhrchen hoch.' },
+    { name: 'Wetterradar', speed: 5, price: 108000, info: 'Fünf Wetterradare auf Bergen schauen über die ganze Schweiz. Sie schicken Funkwellen aus – treffen die auf Regentropfen, kommt ein Echo zurück. So sieht man Regen und Gewitter kommen.' },
+    { name: 'Automatische Wetterstation', speed: 20, price: 330000, auto: true, info: 'Die Station misst alles von selbst und schickt alle 10 Minuten neue Werte an den Computer – auch nachts und im Schneesturm. MISST AUTOMATISCH!' },
+  ]},
+  hafengeraete: { name: 'Hafen-Geräte', icon: '⚓', land: 350, levels: [
+    { name: 'Hände', speed: 1, price: 0, info: 'Einen Container von Hand schieben? Der wiegt so viel wie zehn Autos – keine Chance!' },
+    { name: 'Gabelstapler', speed: 2, price: 38000, info: 'Ein Gabelstapler hebt Kisten mit zwei langen Gabeln hoch. Hinten hat er ein schweres Gegengewicht, damit er nicht nach vorne kippt.' },
+    { name: 'Portalkran', speed: 5, price: 114000, info: 'Der Portalkran steht auf Beinen über den Schienen. Seine Laufkatze fährt hin und her und hebt die Container vom Schiff auf den Zug.' },
+    { name: 'Automatisches Terminal', speed: 20, price: 350000, auto: true, info: 'Computer wissen, wo jeder Container steht und wohin er muss. Kräne und Fahrzeuge fahren ganz ohne Fahrer. LÄDT AUTOMATISCH!' },
+  ]},
   spedition: { name: 'Spediteur', icon: '🚚', levels: [
     { name: 'Kein Spediteur', cap: 0, price: 0, info: 'Noch trägst du alle fertigen Waren selbst zum Händler.' },
     { name: 'Bote mit Lastenrad', cap: 8, every: 30, price: 2500, info: 'Du stellst einen Boten an: Er holt fertige Waren aus deinen Gebäuden und verkauft sie für dich beim Händler. Ein Lastenrad hat vorne eine grosse Kiste – ohne Benzin, nur mit Muskelkraft. Angestellte bekommen Lohn, darum ist das teuer!' },
@@ -979,7 +1054,7 @@ const DECOS = {
   ballon:     { name: 'Heissluftballon', icon: '🎈', price: 600, where: 'luft', max: 6,
     info: 'Ein Brenner macht die Luft im Ballon heiss. Heisse Luft ist leichter als kalte – darum steigt der Ballon! Lenken kann man ihn nicht, er fliegt mit dem Wind. In Château-d’Oex treffen sich jeden Winter Ballone aus der ganzen Welt.' },
   // land: erst ab dieser Land-Stufe, im Laden unter 🔧 Werkzeuge (nicht Deko) – sell: hier kann man verkaufen, Spediteur fährt hin
-  filiale:    { name: 'Händler-Zweigstelle', icon: '🏪', price: 75000, where: 'land', land: 90, max: 6, more: [240, 280], sell: 1,
+  filiale:    { name: 'Händler-Zweigstelle', icon: '🏪', price: 75000, where: 'land', land: 90, max: 6, more: [240, 280, 320, 340], sell: 1,
     info: 'Eine Zweigstelle ist ein kleiner Ableger vom grossen Händler – mitten zwischen deinen Feldern und Gebäuden. Deine Lastwagen müssen nicht mehr den ganzen Weg zurückfahren: Sie verkaufen bei der nächsten Zweigstelle und parken gleich dort. Kurze Wege sparen Zeit und Diesel! Grosse Firmen haben darum viele Verteilzentren im ganzen Land.' },
   gondelbahn: { name: 'Gondelbahn', icon: '🚡', price: 1500, where: 'berg', max: 1,
     info: 'Eine Gondelbahn hängt an einem dicken Stahlseil. Ein starker Motor in der Station zieht das Seil – die Gondeln fahren über Täler und Felsen bis auf den Berg. Die Schweiz hat über 2000 Seilbahnen!' },
@@ -1031,6 +1106,9 @@ const AREAS = {
   forschung:   { name: 'Forschungszentrum', icon: '⚛️', hub: 1, from: 250, cols: 5, dx: 3.4, dy: 4.2, base: 6, per: 2, max: 30, ground: '#b8c4d4' },
   kreislauf:   { name: 'Kreislauf-Park',    icon: '♻️', hub: 1, from: 270, cols: 5, dx: 3.4, dy: 4.2, base: 6, per: 2, max: 30, ground: '#a9c49a' },
   festplatz:   { name: 'Festplatz',         icon: '🎪', hub: 1, from: 290, cols: 5, dx: 3.4, dy: 4.2, base: 6, per: 2, max: 30, ground: '#d8c49a' },
+  bahnzentrum: { name: 'Bahn-Zentrum',      icon: '🚆', hub: 1, from: 310, cols: 5, dx: 3.4, dy: 4.2, base: 6, per: 2, max: 30, ground: '#b9ada0' },
+  wetter:      { name: 'Wetter-Station',    icon: '🌦️', hub: 1, from: 330, cols: 5, dx: 3.4, dy: 4.2, base: 6, per: 2, max: 30, ground: '#c4d8c0' },
+  hafen:       { name: 'Rheinhafen',        icon: '⚓', hub: 1, from: 350, cols: 5, dx: 3.4, dy: 4.2, base: 6, per: 2, max: 30, ground: '#a8b4bc' },
 };
 // Bauernhof wird ausgebaut: ab diesen Land-Stufen kommt je ein Stück dazu
 const HOF_LV = [2, 5, 10, 15, 20];
@@ -1065,6 +1143,9 @@ const TOWN = [
   { lv: 270, k: 'amt', se: 1, name: 'Hallenbad', icon: '🏊', wall: '#d8eef4', sign: '#2f9fd6' },
   { lv: 290, k: 'amt', se: 1, name: 'Konzerthaus', icon: '🎻', wall: '#f0e6da', sign: '#8a2a3a', f0: 2 },
   { lv: 300, k: 'amt', se: 1, name: 'Aussichtsturm', icon: '🗼', wall: '#e2e2e2', sign: '#d52b1e', f0: 4, max: 6 },
+  { lv: 310, k: 'amt', se: 1, name: 'Fussballstadion', icon: '⚽', wall: '#e4e4e4', sign: '#2f9a4e' },
+  { lv: 330, k: 'amt', se: 1, name: 'Zoo', icon: '🦒', wall: '#e8dcb8', sign: '#a86a2a' },
+  { lv: 350, k: 'amt', se: 1, name: 'Opernhaus', icon: '🎭', wall: '#f2ead8', sign: '#7a2a4a', f0: 2 },
 ];
 // Sehenswürdigkeiten der Schweiz für die freie Südost-Ecke (die späten Bänder im Süden bleiben kurz).
 // lv = ab Land-Stufe, w/h = Grösse in Kacheln, flat = flach am Boden (man läuft darüber). Platz sucht game.js → sightsOn,

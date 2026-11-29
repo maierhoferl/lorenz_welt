@@ -659,3 +659,47 @@ TR.tools.spedition[1].push(
   ['Camion a idrogeno', 'Questo camion fa il pieno di idrogeno. In una cella a combustibile l\'idrogeno si unisce all\'ossigeno dell\'aria – così nasce corrente per il motore, e dallo scarico esce solo vapore acqueo! La Svizzera è stata uno dei primi paesi ad avere un\'intera flotta di questi camion.'],
   ['Camion a guida autonoma', 'Telecamere, radar e laser guardano tutto intorno, un computer sterza, frena e accelera. Non si stanca mai e tiene sempre abbastanza distanza. Per sicurezza però a bordo c\'è ancora una persona che può intervenire in ogni momento.'],
 );
+
+// Livelli di terreno 310–350: centro ferroviario, stazione meteo, porto sul Reno
+Object.assign(TR.ui, { "Fussballstadion": "Stadio di calcio", "Zoo": "Zoo", "Opernhaus": "Teatro dell'opera" });
+Object.assign(TR.areas, { bahnzentrum: 'Centro ferroviario', wetter: 'Stazione meteo', hafen: 'Porto sul Reno' });
+Object.assign(TR.items, {
+  schotter: 'Pietrisco', schienen: 'Binari', tunnel: 'Tratto di galleria', bergbahn: 'Treno a cremagliera', panoramazug: 'Glacier Express',
+  wetterdaten: 'Dati meteo', wetterballon: 'Pallone sonda', lawinenbericht: 'Bollettino valanghe', eisbohrkern: 'Carota di ghiaccio', wetterbericht: 'Previsioni del tempo',
+  container: 'Container', rheinschiff: 'Nave del Reno', fest350: 'Festa del porto',
+});
+Object.assign(TR.things, {
+  schotterwerk: ["Impianto di pietrisco", "Sotto i binari c'è un letto di pietre spigolose: il pietrisco. Le pietre si incastrano tra loro e distribuiscono sul terreno il grande peso del treno. L'acqua piovana ci passa semplicemente attraverso. Nella cava si fa saltare la roccia e una frantumatrice la rompe in pezzi grandi come un pugno."],
+  walzwerk: ["Laminatoio per binari", "Un blocco d'acciaio incandescente passa più e più volte tra pesanti rulli, finché diventa lungo e sottile, con sotto un piede largo – così il binario sta ben fermo. Una volta il treno faceva «ta-tac, ta-tac» a ogni fessura tra due binari. Oggi i binari vengono saldati per chilometri, perciò il treno è molto più silenzioso."],
+  tunnelbohrer: ["Fresa per gallerie", "Con 57 chilometri, la galleria di base del San Gottardo è la galleria ferroviaria più lunga del mondo. Enormi frese, lunghe come quattro campi da calcio, hanno scavato la roccia con i loro scalpelli rotanti. Si chiamavano Heidi, Sissi, Gabi I e Gabi II. Dal 2016 i treni passano sotto le Alpi, senza nessuna salita."],
+  bergbahnwerk: ["Fabbrica di treni a cremagliera", "Se una montagna è troppo ripida, le ruote lisce slittano sui binari. Per questo il treno a cremagliera ha in mezzo una cremagliera dentata, e una ruota dentata sotto il vagone ci si aggrappa – come una scala. La ferrovia del Pilatus vicino a Lucerna è dal 1889 la cremagliera più ripida del mondo: su 100 metri sale fino a 48 metri!"],
+  glacierexpress: ["Deposito del Glacier Express", "Il Glacier Express va da Zermatt a St. Moritz – quasi otto ore, su 291 ponti e attraverso 91 gallerie. Lo chiamano il treno espresso più lento del mondo, perché si devono guardare le montagne con calma. I vagoni hanno grandi finestre fino al tetto."],
+  wetterwarte: ["Osservatorio meteo", "Sul Säntis si misura il tempo ogni giorno dal 1882. Il termometro è appeso in una casetta bianca con delle fessure: l'aria entra, ma il sole no – altrimenti misurerebbe troppo caldo. Altri strumenti misurano vento, pioggia e pressione dell'aria. Da tante misure così in tutta la Svizzera nascono le previsioni del tempo."],
+  ballonstart: ["Lancio di palloni sonda", "A Payerne, nel Canton Vaud, i meteorologi lanciano un pallone sonda due volte al giorno. Sotto è appeso un piccolo strumento che trasmette via radio temperatura, umidità e vento. Più in alto l'aria è più rarefatta, così il pallone si gonfia sempre di più – a oltre 30 chilometri scoppia, e lo strumento torna giù col paracadute."],
+  lawinendienst: ["Servizio allerta valanghe", "In inverno l'Istituto per lo studio della neve e delle valanghe di Davos scrive ogni giorno un bollettino delle valanghe. Per questo degli esperti scavano buche nella neve in montagna e guardano gli strati: se uno strato debole si trova sotto tanta neve fresca, tutto può scivolare. Il pericolo ha 5 gradi – al grado 4 e 5 è meglio restare sulla pista."],
+  gletscherlabor: ["Laboratorio del ghiacciaio", "I ricercatori trivellano in profondità nel ghiaccio antico ed estraggono lunghi bastoni di ghiaccio: le carote di ghiaccio. Dentro ci sono minuscole bollicine d'aria di tanto tempo fa! I ricercatori dell'Università di Berna hanno studiato così aria vecchia di 800 000 anni. Si impara com'era il clima un tempo. Oggi i ghiacciai delle Alpi si sciolgono in fretta – ogni anno diventano più piccoli."],
+  wetterstudio: ["Studio TV del meteo", "La presentatrice del meteo in TV in realtà sta davanti a una parete verde vuota! Un computer sostituisce tutto ciò che è verde con la cartina del tempo. Per questo non si veste mai di verde – altrimenti avrebbe un buco nella pancia. Le previsioni le calcolano i supercomputer: dividono l'aria in milioni di cubetti e calcolano come cambia ognuno."],
+  containerkran: ["Terminal container", "La Svizzera non ha il mare – ma ha un porto! A Basilea attraccano sul Reno navi che arrivano fino a Rotterdam, sul mare. Tante merci viaggiano nei container: grandi casse d'acciaio che hanno la stessa misura in tutto il mondo. Così stanno su ogni nave, ogni treno e ogni camion."],
+  schiffswerft: ["Cantiere navale", "Una nave del Reno è lunga e piatta, così naviga anche con poca acqua e passa sotto i ponti. Una sola trasporta tanto carico quanto circa 100 camion! Dietro abita il capitano con la sua famiglia – a volte a bordo c'è perfino un'auto per muoversi a terra."],
+  hafenfest: ["Festa del porto", "Trecentocinquanta livelli di terreno – tutti all'acqua! In estate a Basilea migliaia di persone nuotano nel Reno e si lasciano portare dalla corrente. I vestiti stanno in una sacca impermeabile, il «Wickelfisch» (pesce da arrotolare). Alla tua festa attracca la nave del Reno, il Glacier Express fischia, il meteo dice sole – e la sera ci sono i fuochi d'artificio!"],
+});
+Object.assign(TR.tools, {
+  gleisbau: ["Attrezzi per binari", [
+    ["Mani", "Raccogliere il pietrisco a mano? Le pietre sono spigolose e pesanti – ahi!"],
+    ["Piccone e forca", "Con la forca da pietrisco spali le pietre ma non la sabbia fine – la sabbia cade tra i rebbi. Col piccone smuovi il pietrisco pestato."],
+    ["Rincalzatrice", "La rincalzatrice solleva un po' il binario e scuote il pietrisco ben stretto sotto le traversine con delle sbarre di ferro. Così il binario torna dritto."],
+    ["Treno posabinari", "Un lungo treno da cantiere davanti toglie i vecchi binari, pulisce il pietrisco e dietro posa subito binari nuovi – come una cerniera lampo. COSTRUISCE AUTOMATICAMENTE!"],
+  ]],
+  messgeraete: ["Strumenti meteo", [
+    ["Mani", "Bagnati il dito e tienilo nel vento: dove senti fresco, da lì viene il vento. Un inizio!"],
+    ["Termometro", "Nel termometro c'è un liquido rosso. Quando fa caldo, si dilata e sale nel tubicino sottile."],
+    ["Radar meteo", "Cinque radar meteo sulle montagne sorvegliano tutta la Svizzera. Mandano onde radio – se colpiscono gocce di pioggia, torna un'eco. Così si vedono arrivare pioggia e temporali."],
+    ["Stazione meteo automatica", "La stazione misura tutto da sola e ogni 10 minuti manda nuovi valori al computer – anche di notte e nella tormenta. MISURA AUTOMATICAMENTE!"],
+  ]],
+  hafengeraete: ["Attrezzature portuali", [
+    ["Mani", "Spingere un container a mano? Pesa come dieci automobili – nessuna possibilità!"],
+    ["Carrello elevatore", "Un carrello elevatore solleva le casse con due lunghe forche. Dietro ha un pesante contrappeso, così non si ribalta in avanti."],
+    ["Gru a portale", "La gru a portale sta su delle gambe sopra i binari. Il suo carrello va avanti e indietro e solleva i container dalla nave al treno."],
+    ["Terminal automatico", "I computer sanno dove si trova ogni container e dove deve andare. Gru e veicoli si muovono senza nessun autista. CARICA AUTOMATICAMENTE!"],
+  ]],
+});
