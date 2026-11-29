@@ -1438,7 +1438,14 @@ function openPlan(tipsOnly) { // tipsOnly: nur die Tipp-Liste neu (1×/s), Rest 
     const keep = focus && new Set([k, ...chain(k, feeders), ...chain(k, users)]);
     el.querySelectorAll('[data-k]').forEach(n => n.classList.toggle('dim', !!keep && !keep.has(n.dataset.k)));
     el.querySelectorAll('[data-e]').forEach(n => { const [a, b] = n.dataset.e.split('>'); n.classList.toggle('dim', !!keep && !(keep.has(a) && keep.has(b))); });
+    el.querySelector('.gobuy')?.remove(); // Knopf am angetippten Kästchen: direkt in den Laden zu diesem Gebäude
+    if (!focus) return;
+    const b = document.createElement('button'), R = g.querySelector('rect').getBoundingClientRect();
+    b.className = 'gobuy'; b.textContent = `${$t`🛒 Laden`}: ${THINGS[k].icon} ${THINGS[k].name}`;
+    b.style.cssText = `position:fixed;left:${R.left}px;top:${R.bottom + 4}px;z-index:6;border:0;border-radius:10px;padding:8px 12px;font-weight:800;color:#fff;background:var(--green);box-shadow:0 2px 6px rgba(0,0,0,.3)`;
+    b.onclick = toBuy(k); el.appendChild(b);
   });
+  el.querySelector('.body').addEventListener('scroll', () => el.querySelector('.gobuy')?.remove(), { passive: true, capture: true }); // fixed-Knopf würde sonst beim Scrollen vom Kästchen wegrutschen
 }
 
 // =================== Zeichnen ===================
