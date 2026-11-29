@@ -1245,6 +1245,10 @@ function cockpit(types, cats, cnt, sup, dem, u) {
     const b = busyShare(G.things.filter(t => ks.includes(t.type))), f = flow(ks), stuck = G.things.filter(t => ks.includes(t.type) && !busy(t)).length;
     return `<button class="crow" data-go="${c}"><span>${ITEMS[c].icon} ${ITEMS[c].name}</span><i style="--w:${b * 100}%;--c:${statusCol(b)}"></i><b>${pct(b)}</b><small>${[f != null && $t`Fluss ${pct(f)}`, stuck && $t`${stuck} stehen`].filter(Boolean).join(' · ')}</small></button>`;
   }).join('');
+  return `${kpis}<h3>${$t`Entwicklung`}</h3>${charts}<h3>${$t`Auslastung je Rohstoff`}</h3><div class="crows">${rows}</div><small>${$t`Tippe auf einen Rohstoff, um seine Kette zu sehen. Auslastung = Anteil, der gerade arbeitet (nicht: reif und ungeerntet, Lager voll oder Zutat fehlt).`}</small>`;
+}
+// Produktion je Kette als Balken (eigener Reiter im Cockpit)
+function prodView(types, cats, cnt, sup, dem, u) {
   // Produktion je Kette: was davon zum Verkaufen übrig bleibt (Zwischenware, die weiterverarbeitet wird, zählt nicht doppelt)
   const prod = cats.map(c => {
     let v = 0, n = 0; const ic = new Set();
@@ -1256,8 +1260,7 @@ function cockpit(types, cats, cnt, sup, dem, u) {
     return { c, v, n, ic: [...ic].join(' ') };
   }).filter(p => p.v > 0).sort((a, b) => b.v - a.v);
   const pMax = prod[0]?.v || 1, pSum = prod.reduce((a, p) => a + p.v, 0);
-  const prodHtml = prod.length ? `<h3>${$t`Produktion je Kette`} <small>Σ ${fr(pSum)}/min</small></h3><div class="crows">${prod.map(p => `<button class="crow pv" data-go="${p.c}"><span>${ITEMS[p.c].icon} ${ITEMS[p.c].name}</span><i style="--w:${p.v / pMax * 100}%;--c:#3d8b2f"></i><b>${fr(p.v)}/min</b><small>${$t`${Math.round(p.n * 10) / 10} Waren/min zum Verkaufen`}: ${p.ic}</small></button>`).join('')}</div>` : '';
-  return `${kpis}${prodHtml}<h3>${$t`Entwicklung`}</h3>${charts}<h3>${$t`Auslastung je Rohstoff`}</h3><div class="crows">${rows}</div><small>${$t`Tippe auf einen Rohstoff, um seine Kette zu sehen. Auslastung = Anteil, der gerade arbeitet (nicht: reif und ungeerntet, Lager voll oder Zutat fehlt).`}</small>`;
+  return prod.length ? `<h3>${$t`Produktion je Kette`} <small>Σ ${fr(pSum)}/min</small></h3><div class="crows">${prod.map(p => `<button class="crow pv" data-go="${p.c}"><span>${ITEMS[p.c].icon} ${ITEMS[p.c].name}</span><i style="--w:${p.v / pMax * 100}%;--c:#3d8b2f"></i><b>${fr(p.v)}/min</b><small>${$t`${Math.round(p.n * 10) / 10} Waren/min zum Verkaufen`}: ${p.ic}</small></button>`).join('')}</div>` : `<p class="nodata">${$t`Noch nichts zum Verkaufen.`}</p>`;
 }
 // Produktions-Diagramm: alle möglichen Ketten, Besessenes farbig, Probleme rot/gelb
 function openPlan() {
@@ -1403,11 +1406,12 @@ function openPlan() {
     if (away) nodes += stub(p.x + NW, p.x + NW + 40, `${away}${on && !E.some(e => e.a === k) ? `<tspan x="${p.x + NW + 4}" dy="-28">${rateTxt(d.item)}</tspan><tspan x="${p.x + NW + 4}" dy="14">→ ${r(dem[d.item])}/min</tspan>` : ''}`, p.x + NW + 4);
   }
   const svg = `<svg width="${Wd}" height="${Hd}" style="max-width:100%;height:auto" viewBox="0 0 ${Wd} ${Hd}"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777"/></marker><marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3e7bc4"/></marker></defs>${edges}${nodes}</svg>`;
-  const views = `<div class="tabs">${[['cockpit', $t`📈 Cockpit`], ['ketten', $t`🔗 Ketten`]].map(([v, n]) => `<button data-view="${v}" class="${v === planView ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  const views = `<div class="tabs">${[['cockpit', $t`📈 Cockpit`], ['prod', $t`💰 Produktion`], ['ketten', $t`🔗 Ketten`]].map(([v, n]) => `<button data-view="${v}" class="${v === planView ? 'on' : ''}">${n}</button>`).join('')}</div>`;
   const head = views + (planView === 'ketten' ? catTabs(cats, planCat, 'cat') : '');
   const legend = `<div class="legend"><span style="color:#3d8b2f">━ ${$t`passt`}</span><span style="color:#d23b2b">━ ${$t`zu wenig`}</span><span style="color:#e39b1c">━ ${$t`zu viel`}</span><span style="color:#3e7bc4">→ 💰 ${$t`verkauft`} (🎒 ${$t`du`}, 🚚 ${$t`Spediteur`})</span><span style="color:#3e7bc4">⇢▢ ${$t`von anderem Reiter`}</span><span style="color:#3e7bc4">▢⇢ ${$t`zu anderem Reiter`}</span><span style="opacity:.5">▢ ${$t`nicht gebaut`}</span></div>`;
   const tipsHtml = `<h3>${$t`Was jetzt am meisten bringt`} <button class="refresh" title="${$t`Aktualisieren`}">🔄</button></h3><ol class="probs">${tips.map((t, i) => `<li${t.go ? ` data-tip="${i}" style="cursor:pointer"` : ''}><b class="rk">${i + 1}</b><span>${t.html}</span><span class="imp" title="${$t`geschätzter Nutzen in den nächsten ${M} Minuten`}"><i style="width:${Math.max(6, t.v / tips[0].v * 100)}%"></i>≈ ${t.v} ${$t`Fr.`}</span></li>`).join('') || `<li>${$t`✅ Alles läuft rund!`}</li>`}</ol><small>${$t`≈ Fr. = geschätzter Nutzen in den nächsten ${M} Minuten.`} </small>`;
   const body = planView === 'cockpit' ? cockpit(types, cats, cnt, sup, dem, u) + tipsHtml
+    : planView === 'prod' ? prodView(types, cats, cnt, sup, dem, u)
     : `${legend}<div style="overflow:auto">${svg}</div>${tipsHtml}<small>${$t`Tipp: Tippe auf ein Kästchen – die ganze Kette leuchtet auf. ℹ️ erklärt, wie es funktioniert.`}</small>`;
   modal($('#plan'), `${$t`📊 Dein Analyse-Cockpit`} ${moneyTag()}`, body, head);
   // Zu breite Labels (lange Namen, «voll»-Rate) auf ihren Platz stauchen, damit nichts überlappt
@@ -1417,7 +1421,7 @@ function openPlan() {
   el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { planView = 'ketten'; planCat = b.dataset.go; openPlan(); });
   el.querySelectorAll('.chart').forEach(c => c.querySelectorAll('.hit').forEach(r => r.onpointerenter = r.onclick = () => { c.querySelector('.val').textContent = r.dataset.v; })); // Antippen/Hovern: Wert oben anzeigen
   el.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { planCat = b.dataset.cat; openPlan(); });
-  el.querySelector('.refresh').onclick = () => { const y = el.querySelector('.body').scrollTop; openPlan(); el.querySelector('.body').scrollTop = y; }; // Scrollposition behalten
+  el.querySelectorAll('.refresh').forEach(b => b.onclick = () => { const y = el.querySelector('.body').scrollTop; openPlan(); el.querySelector('.body').scrollTop = y; }); // Scrollposition behalten
   el.querySelectorAll('[data-tip]').forEach(li => li.onclick = () => { el.hidden = true; tips[li.dataset.tip].go(); });
   centerTab(el);
   let focus = null; // Antippen: Zulieferer und Abnehmer bleiben hell, der Rest wird blass
