@@ -321,6 +321,9 @@ var TR = {
       ['Tracteur électrique', 'Une grosse batterie au lieu du diesel : les moteurs électriques ont toute leur force dès le démarrage, sont silencieux et ne sentent pas mauvais. En freinant, le moteur recharge même la batterie.'],
       ['Tracteur robot', 'Des caméras, un radar et des lasers (lidar) voient tout autour. Un ordinateur reconnaît les obstacles et freine tout seul. Le GPS par satellite trouve la trace à deux centimètres près.'],
       ['Tracteur à hydrogène', 'Dans une pile à combustible, l’hydrogène réagit avec l’oxygène de l’air. Cela produit de l’électricité pour le moteur – et comme gaz d’échappement seulement de la vapeur d’eau.'],
+      ['Tracteur à chenilles', 'Au lieu de roues, deux larges chenilles en caoutchouc. Comme une raquette à neige, elles répartissent l’énorme poids sur une grande surface – ainsi le tracteur ne s’enfonce pas et le sol reste meuble.'],
+      ['Tracteur articulé à 8 roues', 'Ce géant a une articulation au milieu : pour tourner, tout le tracteur se plie au lieu de seulement tourner les roues avant. Huit roues de même taille tirent ensemble – plus fort que cent chevaux réunis.'],
+      ['Géant à quatre chenilles', 'Quatre chenilles, chacune peut basculer seule vers l’avant et l’arrière. Ainsi elles suivent chaque bosse du sol, et le tracteur le plus puissant du monde tire avec plus de 600 chevaux même la plus grande remorque.'],
     ]],
     reben: ['Vendanges', [
       ['Mains', 'Arracher les grappes à la main – beaucoup de grains éclatent.'],

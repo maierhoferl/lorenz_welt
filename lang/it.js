@@ -321,6 +321,9 @@ var TR = {
       ['Trattore elettrico', 'Una grande batteria invece del diesel: i motori elettrici hanno tutta la forza già alla partenza, sono silenziosi e non puzzano. Frenando, il motore ricarica perfino la batteria.'],
       ['Trattore robot', 'Telecamere, radar e laser (lidar) vedono tutto intorno. Un computer riconosce gli ostacoli e frena da solo. Il GPS satellitare trova la traccia con due centimetri di precisione.'],
       ['Trattore a idrogeno', 'In una cella a combustibile l’idrogeno reagisce con l’ossigeno dell’aria. Così nasce corrente per il motore – e come gas di scarico solo vapore acqueo.'],
+      ['Trattore cingolato', 'Invece delle ruote, due larghi cingoli di gomma. Come una racchetta da neve distribuiscono l’enorme peso su una grande superficie – così il trattore non sprofonda e il terreno resta soffice.'],
+      ['Trattore articolato a 8 ruote', 'Questo gigante ha uno snodo nel mezzo: per sterzare si piega tutto il trattore, invece di girare solo le ruote davanti. Otto ruote uguali tirano insieme – più forti di cento cavalli messi insieme.'],
+      ['Gigante a quattro cingoli', 'Quattro cingoli, ognuno può inclinarsi da solo avanti e indietro. Così seguono ogni dosso del terreno, e il trattore più potente del mondo tira con oltre 600 cavalli anche il rimorchio più grande.'],
     ]],
     reben: ['Vendemmia', [
       ['Mani', 'Staccare i grappoli a mano – molti acini scoppiano.'],

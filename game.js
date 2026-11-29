@@ -3471,7 +3471,7 @@ function gearFront(D) {
 // Vorderachse hält Abstand zur Kupplung, Hinterachse zur Vorderachse.
 const hasCart = () => G.tools.tragen === 3 || onTractor();
 const follow = (x, y, tx, ty, d) => { const l = Math.hypot(tx - x, ty - y) || 1; return [tx - (tx - x) / l * d, ty - (ty - y) / l * d]; };
-const trK = () => 1 + Math.min(G.tools.tragen - 4, 2) * 0.25; // Traktor wächst mit der Stufe: 1 / 1.25 / 1.5, danach wächst nur der Anhänger
+const trK = () => { const t = G.tools.tragen - 4; return 1 + Math.min(t, 2) * 0.25 + Math.max(0, t - 2) * 0.07; }; // Traktor wächst mit der Stufe: 1 / 1.25 / 1.5, danach je Stufe +0.07 (bis ~2)
 function cartDims(s) { const t = onTractor(), k = (t ? 18 * trK() : 6) * s; if (t) s *= trK(); return { k, rope: (t ? 10 : 14) * s, L: (t ? 40 + clamp(G.tools.tragen - 6, 0, 3) * 22 : 28) * s, w: (t ? 13 : 9) * s, h: (t ? 9 : 6) * s, wall: (t ? 10 : 8) * s, r: (t ? 7 : 5) * s, t }; }
 function trailCart() {
   if (!hasCart()) { cart.on = false; return; }
@@ -3579,19 +3579,28 @@ function drawCargoBike(k, P, s) {
   if (k.load) pile((u, v, z) => P(12 + 22 * u, v * 9, 18 + z / s), k.cargo, toolLv('spedition').cap, 2, 11);
 }
 // Traktor: liefert Teile mit Tiefe y, damit sie mit der sitzenden Figur richtig überdecken.
-const TR_COL = [['#38a35b', '#2f8f4e', '#26794a'], ['#c8352b', '#a32a22', '#87221b'], ['#2f6fc4', '#2559a0', '#1d4782'], ['#e8b923', '#c99a14', '#a67c0c'], ['#e9eef2', '#b9c3cc', '#8c98a3'], ['#e8732a', '#c45e1f', '#9c4a17'], ['#1fa39a', '#167a73', '#0f5a55']]; // Stufe 4–10: grün, rot, blau, gelb, weiss (Elektro), orange (Roboter), türkis (Wasserstoff)
+const TR_COL = [['#38a35b', '#2f8f4e', '#26794a'], ['#c8352b', '#a32a22', '#87221b'], ['#2f6fc4', '#2559a0', '#1d4782'], ['#e8b923', '#c99a14', '#a67c0c'], ['#e9eef2', '#b9c3cc', '#8c98a3'], ['#e8732a', '#c45e1f', '#9c4a17'], ['#1fa39a', '#167a73', '#0f5a55'], ['#8a1f2e', '#6e1824', '#52111b'], ['#2b2b2b', '#1e1e1e', '#111'], ['#8cc63f', '#6fa32c', '#527a1f']]; // Stufe 4–13: grün, rot, blau, gelb, weiss (Elektro), orange (Roboter), türkis (Wasserstoff), weinrot (Raupen), schwarz (Knicklenker), hellgrün (Vierraupen)
 function tractorParts(x, y, s) {
-  const [c1, c2, c3] = TR_COL[clamp(G.tools.tragen - 4, 0, 6)], lv = clamp(G.tools.tragen - 4, 0, 2), ev = G.tools.tragen >= 8; // ab Stufe 7 Bauform wie Riesentraktor
+  const t = G.tools.tragen - 4, [c1, c2, c3] = TR_COL[clamp(t, 0, 9)], lv = clamp(G.tools.tragen - 4, 0, 2), ev = G.tools.tragen >= 8; // ab Stufe 7 Bauform wie Riesentraktor
   const P = proj(x, y, s * trK()), { ux, uy } = P, box = (...a) => box3(P, ...a), S = s * trK();
   const part = (a, b, d) => ({ y: P(a, b)[1], d });
   const whl = (a, b, r) => part(a, b, () => { const [cx, cy] = P(a, b, r); wheelE(cx, cy, r * S, ux, uy, { w: (r > 10 ? 4 : 3) * S, rim: lv ? '#e8c33a' : '#d8d8d8', lug: true }); }); // ab Kipper: gelbe Felgen
   const post = (a, b) => part(a, b, () => line('#3c3c3c', 2.5 * S, ...P(a, b, 15), ...P(a, b, 58)));
   const shadow = { y: -Infinity, d: () => { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); for (const [a, b] of [[-14, 19], [42, 15], [42, -15], [-14, -19]]) ctx.lineTo(...P(a, b)); ctx.fill(); } };
   const rear = [12, 14, 13][lv], front = [7, 8, 13][lv], hood = [36, 38, 40][lv], hh = [13, 14, 17][lv];
-  const W = [whl(0, 13, rear), whl(0, -13, rear), whl(30, 9 + lv * 2, front), whl(30, -9 - lv * 2, front)];
-  if (lv === 2) W.push(whl(0, 19, rear), whl(0, -19, rear)); // Riesentraktor: Zwillingsräder hinten
+  // Raupe: Gummiband als Kasten, an den Enden Antriebsräder auf der Aussenseite
+  const track = (a0, a1, b, h) => part((a0 + a1) / 2, b, () => {
+    const o = b > 0 ? 5.2 : -5.2, Po = (a, q, z) => P(a, q + b, z);
+    box3(Po, a0, a1, 5, 0, h, '#3a3a3a', '#202020');
+    for (const a of [a0 + h / 2, a1 - h / 2]) { const [cx, cy] = P(a, b + o, h / 2); wheelE(cx, cy, h / 2 * S, ux, uy, { w: 0.8 * S, rim: lv ? '#e8c33a' : '#d8d8d8' }); }
+  });
+  const W = t === 7 ? [track(-16, 38, 15, 15), track(-16, 38, -15, 15)] // Raupentraktor: zwei lange Raupen
+    : t === 9 ? [-6, 32].flatMap(a => [track(a - 11, a + 11, 16, 14), track(a - 11, a + 11, -16, 14)]) // Vierraupen-Gigant
+    : t === 8 ? [0, 30].flatMap(a => [13, -13, 19, -19].map(b => whl(a, b, 14))) // Knicklenker: 8 gleich grosse Räder
+    : [whl(0, 13, rear), whl(0, -13, rear), whl(30, 9 + lv * 2, front), whl(30, -9 - lv * 2, front)];
+  if (lv === 2 && t < 7) W.push(whl(0, 19, rear), whl(0, -19, rear)); // Riesentraktor: Zwillingsräder hinten
   const fb = lv === 2 ? 16 : 13; // Kotflügel über den Hinterrädern (Bogen in der Radebene)
-  for (const b of [fb, -fb]) W.push(part(0, b + 0.01, () => { ctx.lineCap = 'round'; line(c2, 6 * S, ...Array.from({ length: 9 }, (_, i) => { const t = 0.15 + i / 8 * 0.7; return P(Math.cos(t * Math.PI) * (rear + 2), b, rear + Math.sin(t * Math.PI) * (rear + 2)); }).flat()); ctx.lineCap = 'butt'; }));
+  if (t !== 7 && t !== 9) for (const b of [fb, -fb]) W.push(part(0, b + 0.01, () => { ctx.lineCap = 'round'; line(c2, 6 * S, ...Array.from({ length: 9 }, (_, i) => { const t = 0.15 + i / 8 * 0.7; return P(Math.cos(t * Math.PI) * (rear + 2), b, rear + Math.sin(t * Math.PI) * (rear + 2)); }).flat()); ctx.lineCap = 'butt'; }));
   const roof = () => {
     if (lv) box(-10, 8, 11, 15, 43, 'rgba(170,215,240,.18)', 'rgba(170,215,240,.28)'); // geschlossene Glaskabine
     box(-10, 8, 11, 58, 3, c1, c3);
@@ -3599,7 +3608,7 @@ function tractorParts(x, y, s) {
     if (G.tools.tragen >= 9) { const [lx, ly] = P(2, 0, 66); ellipse(lx, ly + 2 * S, 3.5 * S, 2 * S, '#222'); ellipse(lx, ly, 3.5 * S, 2 * S, Math.sin(time * 20) > 0 ? '#5ad1ff' : '#333'); } // Lidar dreht sich
     if (!lv) return;
     const on = Math.sin(time * 9) > 0; // orange Rundumleuchte blinkt
-    const [bx, by] = P(-6, 6, 63); ellipse(bx, by, 3 * S, 3 * S, on ? '#ffb02e' : '#b8641a'); if (on) ellipse(bx, by, 6 * S, 6 * S, 'rgba(255,176,46,.3)');
+    for (const b of t >= 7 ? [6, -6] : [6]) { const [bx, by] = P(-6, b, 63), o = b > 0 ? on : !on; ellipse(bx, by, 3 * S, 3 * S, o ? '#ffb02e' : '#b8641a'); if (o) ellipse(bx, by, 6 * S, 6 * S, 'rgba(255,176,46,.3)'); } // ab Stufe 11 zwei, abwechselnd
     if (lv === 2) {
       const [gx, gy] = P(-3, -2, 62); ellipse(gx, gy, 4 * S, 2.5 * S, '#f2f2f2'); // GPS-Antenne
       for (const b of [-8, -3, 3, 8]) { const [lx, ly] = P(8, b, 59); ellipse(lx, ly, 2 * S, 1.5 * S, '#fff8c8'); } // Lichtbalken
@@ -3610,6 +3619,7 @@ function tractorParts(x, y, s) {
     part(21, 0, () => {
       box(6, hood, 6 + lv, 8, hh, c1, c2); // Motorhaube
       if (lv) box(hood, hood + 4, 7, 6, 8, '#3c3c3c', '#2a2a2a'); // Frontgewicht
+      if (lv && uy > 0.05) for (const b of [-4.5, 4.5]) { const [hx, hy] = P(hood + 0.2, b, 8 + hh * 0.6); ellipse(hx, hy, 2.2 * S, 1.6 * S, '#fff8c8'); if (t >= 3) ellipse(hx, hy, 5 * S, 3.5 * S, 'rgba(255,248,200,.25)'); } // Scheinwerfer, nur von vorn sichtbar
       if (G.tools.tragen >= 10) { const [wx, wy] = P(hood - 6, 0, 10 + hh); puffs(wx, wy, true, '235,245,255', 0.5); } // Wasserstoff: nur Wasserdampf
       if (ev) return; // Elektro: kein Auspuff
       const ex = P(hood - 6, 0, 8 + hh), et = P(hood - 6, 0, 18 + hh + lv * 6 + Math.abs(Math.sin(time * 12)) * 2);

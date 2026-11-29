@@ -807,6 +807,9 @@ const TOOLS = {
     { name: 'Elektro-Traktor', cap: 6000, price: 120000, info: 'Statt Diesel ein grosser Akku: Elektromotoren haben schon beim Anfahren die volle Kraft, sind leise und stinken nicht. Beim Bremsen lädt der Motor den Akku sogar wieder auf.' },
     { name: 'Roboter-Traktor', cap: 15000, price: 300000, info: 'Kameras, Radar und Laser (Lidar) sehen rundherum. Ein Computer erkennt Hindernisse und bremst von selbst. Satelliten-GPS findet die Spur auf zwei Zentimeter genau.' },
     { name: 'Wasserstoff-Traktor', cap: 40000, price: 700000, info: 'In einer Brennstoffzelle reagiert Wasserstoff mit Sauerstoff aus der Luft. Dabei entsteht Strom für den Motor – und als Abgas nur Wasserdampf.' },
+    { name: 'Raupentraktor', cap: 100000, price: 1600000, info: 'Statt Rädern zwei breite Gummiraupen. Wie ein Schneeschuh verteilen sie das riesige Gewicht auf eine grosse Fläche – so sinkt der Traktor nicht ein und der Boden bleibt locker.' },
+    { name: 'Knicklenker mit 8 Rädern', cap: 250000, price: 3500000, info: 'Dieser Riese hat in der Mitte ein Gelenk: Zum Lenken knickt der ganze Traktor ab, statt nur die Vorderräder zu drehen. Acht gleich grosse Räder ziehen gemeinsam – stärker als hundert Pferde zusammen.' },
+    { name: 'Vierraupen-Gigant', cap: 600000, price: 8000000, info: 'Vier Raupen, jede kann sich einzeln vor und zurück neigen. So folgen sie jeder Bodenwelle, und der stärkste Traktor der Welt zieht mit über 600 PS auch den grössten Anhänger.' },
   ]},
   reben: { name: 'Trauben-Ernte', icon: '🍇', land: 10, levels: [
     { name: 'Hände', speed: 1, price: 0, info: 'Trauben mit der Hand abreissen – dabei platzen viele Beeren.' },

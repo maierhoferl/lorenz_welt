@@ -321,6 +321,9 @@ var TR = {
       ['Electric tractor', 'A big battery instead of diesel: electric motors have full power right from the start, are quiet and do not stink. When braking, the motor even charges the battery again.'],
       ['Robot tractor', 'Cameras, radar and lasers (lidar) see all around. A computer recognises obstacles and brakes by itself. Satellite GPS finds the track to within two centimetres.'],
       ['Hydrogen tractor', 'In a fuel cell, hydrogen reacts with oxygen from the air. This makes electricity for the motor – and the only exhaust is water vapour.'],
+      ['Crawler tractor', 'Instead of wheels, two wide rubber tracks. Like a snowshoe, they spread the huge weight over a big area – so the tractor does not sink in and the soil stays loose.'],
+      ['Articulated tractor with 8 wheels', 'This giant has a joint in the middle: to steer, the whole tractor bends instead of just turning the front wheels. Eight wheels of the same size pull together – stronger than a hundred horses combined.'],
+      ['Four-track giant', 'Four tracks, each can tilt forwards and backwards on its own. So they follow every bump in the ground, and the strongest tractor in the world pulls even the biggest trailer with over 600 horsepower.'],
     ]],
     reben: ['Grape harvest', [
       ['Hands', 'Pulling grapes off by hand – lots of berries burst.'],
