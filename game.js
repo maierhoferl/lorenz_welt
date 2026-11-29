@@ -256,9 +256,9 @@ function rates() { // ponytail: Ergebnis hängt nur an der Anzahl je Typ, Dinge 
       u[k] = Math.min(1, Math.max(u[k] ?? 1, 1e-3) * q[0][1]); bind[k] = q.filter(e => e[1] < q[0][1] + 0.02).map(e => e[0]); // knappste Zutat(en)
     }
   }
-  const dem = {}; // ponytail: Abnehmer, die an dieser Ware hängen, zählen voll – auch wenn noch eine zweite Zutat knapp wäre
-  for (const k of ks) for (const i in THINGS[k].in) dem[i] = (dem[i] || 0) + pm(k, THINGS[k].in[i]) * (u[k] === 1 || bind[k].includes(i) ? 1 : u[k]);
-  ratesMemo = { a: G.things, n: G.things.length, v: { sup, dem, u, cnt } };
+  const dem = {}, need = {}; // ponytail: Abnehmer, die an dieser Ware hängen, zählen voll – auch wenn noch eine zweite Zutat knapp wäre
+  for (const k of ks) for (const i in THINGS[k].in) { dem[i] = (dem[i] || 0) + pm(k, THINGS[k].in[i]) * (u[k] === 1 || bind[k].includes(i) ? 1 : u[k]); need[i] = (need[i] || 0) + pm(k, THINGS[k].in[i]); } // need: alle Abnehmer voll – auch die 2. knappe Zutat zeigt sich als „zu wenig“
+  ratesMemo = { a: G.things, n: G.things.length, v: { sup, dem, need, u, cnt } };
   return ratesMemo.v;
 }
 const pos = t => t.type === 'kuh' ? { x: t.cx, y: t.cy } : { x: t.x, y: t.y };
@@ -1269,7 +1269,7 @@ function openPlan(tipsOnly) { // tipsOnly: nur die Tipp-Liste neu (1×/s), Rest 
   const makers = it => types.filter(k => THINGS[k].item === it);
   const dep = k => depth[k] ?? (depth[k] = THINGS[k].kind === 'grow' ? 0 : 1 + Math.max(0, ...Object.keys(THINGS[k].in).flatMap(it => makers(it).map(dep))));
   types.forEach(dep);
-  const { sup, dem, u, cnt: c0 } = rates(), cnt = {};
+  const { sup, dem, need, u, cnt: c0 } = rates(), cnt = {};
   for (const k of types) cnt[k] = c0[k] || 0;
   const cap = {}; // volle Kapazität je Ware (alle Gebäude laufen ohne Wartezeit)
   for (const k of types) { const d = THINGS[k]; cap[d.item] = (cap[d.item] || 0) + cnt[k] * d.n / d.time * 60; }
@@ -1367,11 +1367,11 @@ function openPlan(tipsOnly) { // tipsOnly: nur die Tipp-Liste neu (1×/s), Rest 
   }
   if (bagCount() >= bagCap()) tip(blocked + 1, $t`🎒 <b>Deine Tasche ist voll!</b> Leere sie zuerst – sonst kannst du nichts ernten oder abholen.`, toSell);
   for (const it in ITEMS) {
-    const s = sup[it] || 0, dm = dem[it] || 0, makes = makers(it).map(k => THINGS[k].name).join(' / ');
+    const s = sup[it] || 0, dm = dem[it] || 0, nd = need[it] || 0, makes = makers(it).map(k => THINGS[k].name).join(' / ');
     // Hersteller hungern selbst (u < 0.9)? Dann bringen mehr davon nichts – der Tipp steht weiter oben in der Kette
-    if (dm && s < dm * 0.9 && !(s && makers(it).filter(k => cnt[k]).every(k => (u[k] ?? 1) < 0.9))) {
+    if (nd && s < nd * 0.9 && !(s && makers(it).filter(k => cnt[k]).every(k => (u[k] ?? 1) < 0.9))) {
       const f = bestUser(it, true);
-      tip((dm - s) * (f ? unitVal(f) : eur(it)) * M, $t`🔴 <b>Zu wenig ${nm(it)}</b>: gebraucht ${r(dm)}/min, hergestellt ${r(s)}/min.` + ' ' + (s ? $t`Kauf mehr ${makes}.` : $t`Niemand macht ${ITEMS[it].name} – kauf ${makes}!`), makers(it).length && toBuy(makers(it)[0]));
+      tip((nd - s) * (f ? unitVal(f) : eur(it)) * M, $t`🔴 <b>Zu wenig ${nm(it)}</b>: gebraucht ${r(nd)}/min, hergestellt ${r(s)}/min.` + ' ' + (s ? $t`Kauf mehr ${makes}.` : $t`Niemand macht ${ITEMS[it].name} – kauf ${makes}!`), makers(it).length && toBuy(makers(it)[0]));
     }
     if (!s) continue;
     const bu = bestUser(it, true, true), best = bestUser(it, false);
