@@ -1082,7 +1082,7 @@ function showInfo(t) {
 }
 const recipe = d => Object.entries(d.in).map(([k, v]) => `${v} ${ITEMS[k].icon} ${ITEMS[k].name}`).join(' + ') + ` → ${d.n} ${ITEMS[d.item].icon} ${ITEMS[d.item].name}`;
 
-let shopTab = 0, planCat = null, shopCat = null, planView = 'ketten';
+let shopTab = 0, planCat = null, shopCat = null, planView = 'ketten', tipOff = new Set(); // tipOff: ausgeblendete Tipp-Arten (Emoji vorne)
 // Gebäude-Reiter: nach Rohstoff gruppiert (Ware → erste Zutat bis zum Rohstoff), innerhalb nach Verarbeitungsstufe
 const maker = it => Object.keys(THINGS).find(k => THINGS[k].item === it);
 const depth = it => { const d = THINGS[maker(it)]; return d?.in ? 1 + Math.max(...Object.keys(d.in).map(depth)) : 0; };
@@ -1165,6 +1165,7 @@ setInterval(() => { // Laden/Cockpit offen: Kontostand und Kaufen-Knöpfe 1×/s 
     el.querySelectorAll('.money').forEach(s => s.outerHTML = moneyTag());
     el.querySelectorAll('[data-buy]').forEach(b => b.disabled = !('can' in b.dataset) || G.money < +b.dataset.price);
   }
+  if (!$('#plan').hidden) openPlan(true); // Tipps laufend frisch
 }, 1000);
 // Suche: Gross/Klein und Akzente egal (kase → Käse), alle Wörter müssen vorkommen – in Name, Rezept oder Hinweis
 const norm = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -1263,7 +1264,7 @@ function prodView(types, cats, cnt, sup, dem, u) {
   return prod.length ? `<h3>${$t`Produktion je Kette`} <small>Σ ${fr(pSum)}/min</small></h3><div class="crows">${prod.map(p => `<button class="crow pv" data-go="${p.c}"><span>${ITEMS[p.c].icon} ${ITEMS[p.c].name}</span><i style="--w:${p.v / pMax * 100}%;--c:#3d8b2f"></i><b>${fr(p.v)}/min</b><small>${$t`${Math.round(p.n * 10) / 10} Waren/min zum Verkaufen`}: ${p.ic}</small></button>`).join('')}</div>` : `<p class="nodata">${$t`Noch nichts zum Verkaufen.`}</p>`;
 }
 // Produktions-Diagramm: alle möglichen Ketten, Besessenes farbig, Probleme rot/gelb
-function openPlan() {
+function openPlan(tipsOnly) { // tipsOnly: nur die Tipp-Liste neu (1×/s), Rest bleibt stehen
   const types = Object.keys(THINGS).filter(avail), depth = {};
   const makers = it => types.filter(k => THINGS[k].item === it);
   const dep = k => depth[k] ?? (depth[k] = THINGS[k].kind === 'grow' ? 0 : 1 + Math.max(0, ...Object.keys(THINGS[k].in).flatMap(it => makers(it).map(dep))));
@@ -1340,7 +1341,7 @@ function openPlan() {
   edges += labels;
   // Tipps: alles, was gerade Geld kostet oder bringen würde – bewertet als ≈ Fr. in den nächsten M Minuten
   const tips = [], M = 5, eur = it => ITEMS[it].price, perMin = d => d.n / d.time * 60, nm = it => `${ITEMS[it].icon} ${ITEMS[it].name}`;
-  const tip = (v, html, go) => tips.push({ v: Math.max(1, Math.round(v)), html, go }); // go: Klick springt dorthin, wo man es tut
+  const tip = (v, html, go) => tips.push({ v: Math.max(1, Math.round(v)), html, go, kind: html.split(' ')[0] }); // ponytail: Art = Emoji vorne, steht auch in jeder Übersetzung // go: Klick springt dorthin, wo man es tut
   const toAt = t => () => { const p = pos(t); G.px = p.x; G.py = p.y + T * 0.5; harvest = null; }; // ponytail: Figur hinbeamen statt hinlaufen
   const toShop = (tab, k) => () => { shopTab = tab; if (k && tab === 1) shopCat = catOf(k); openShop(); };
   const toBuy = k => toShop(THINGS[k].kind === 'grow' ? 0 : 1, k), toSell = toAt(fixedE('haendler'));
@@ -1387,6 +1388,13 @@ function openPlan() {
   if (sellN >= 1 && !lvS) tip(sellV * M * 0.3, $t`🚚 <b>Kein Spediteur</b>: deine Gebäude machen bis ${r(sellN)} Waren/min zum Verkaufen – die musst du alle selbst zum Händler tragen. Ein Spediteur aus dem Laden macht das für dich.`, toShop(2));
   if (lvS && sellN > truckN * 1.05) tip(sellV * (1 - truckN / sellN) * M, $t`⚠️ <b>Zu wenig Transport</b>: deine Gebäude machen bis ${r(sellN)} Waren/min zum Verkaufen, ${truckCount()}× ${lvS.name} schafft nur ≈ ${r(truckN)}/min. Kauf im Laden noch ein Fahrzeug oder ein grösseres – sonst werden die Lager voll und die Arbeit steht.`, toShop(2));
   tips.sort((a, b) => b.v - a.v);
+  const kinds = [...new Set([...tips.map(t => t.kind), ...tipOff])], shown = tips.filter(t => !tipOff.has(t.kind));
+  const tipsHtml = `<div class="tipbox"><h3>${$t`Was jetzt am meisten bringt`}</h3>${kinds.length > 1 || tipOff.size ? `<div class="tipf">${kinds.map(k => `<button data-kind="${k}" class="${tipOff.has(k) ? '' : 'on'}" title="${$t`ein-/ausblenden`}">${k} ${tips.filter(t => t.kind === k).length}</button>`).join('')}</div>` : ''}<ol class="probs">${shown.map((t, i) => `<li${t.go ? ` data-tip="${i}" style="cursor:pointer"` : ''}><b class="rk">${i + 1}</b><span>${t.html}</span><span class="imp" title="${$t`geschätzter Nutzen in den nächsten ${M} Minuten`}"><i style="width:${Math.max(6, t.v / shown[0].v * 100)}%"></i>≈ ${t.v} ${$t`Fr.`}</span></li>`).join('') || `<li>${tips.length ? $t`Alle Tipps ausgeblendet.` : $t`✅ Alles läuft rund!`}</li>`}</ol><small>${$t`≈ Fr. = geschätzter Nutzen in den nächsten ${M} Minuten.`} </small></div>`;
+  const bindTips = box => {
+    box.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { const k = b.dataset.kind; tipOff.has(k) ? tipOff.delete(k) : tipOff.add(k); openPlan(true); });
+    box.querySelectorAll('[data-tip]').forEach(li => li.onclick = () => { $('#plan').hidden = true; shown[li.dataset.tip].go(); });
+  };
+  if (tipsOnly) { const box = $('#plan .tipbox'); if (box) { box.outerHTML = tipsHtml; bindTips($('#plan .tipbox')); } return; }
   for (const k of vis) {
     const p = posn[k], d = THINGS[k], on = cnt[k] > 0, warn = G.things.some(t => t.type === k && t.warn);
     const full = cnt[k] * d.n / d.time * 60, uk = u[k] ?? 1; // läuft langsamer (Zutat fehlt): echt/möglich
@@ -1409,7 +1417,6 @@ function openPlan() {
   const views = `<div class="tabs">${[['cockpit', $t`📈 Cockpit`], ['prod', $t`💰 Produktion`], ['ketten', $t`🔗 Ketten`]].map(([v, n]) => `<button data-view="${v}" class="${v === planView ? 'on' : ''}">${n}</button>`).join('')}</div>`;
   const head = views + (planView === 'ketten' ? catTabs(cats, planCat, 'cat') : '');
   const legend = `<div class="legend"><span style="color:#3d8b2f">━ ${$t`passt`}</span><span style="color:#d23b2b">━ ${$t`zu wenig`}</span><span style="color:#e39b1c">━ ${$t`zu viel`}</span><span style="color:#3e7bc4">→ 💰 ${$t`verkauft`} (🎒 ${$t`du`}, 🚚 ${$t`Spediteur`})</span><span style="color:#3e7bc4">⇢▢ ${$t`von anderem Reiter`}</span><span style="color:#3e7bc4">▢⇢ ${$t`zu anderem Reiter`}</span><span style="opacity:.5">▢ ${$t`nicht gebaut`}</span></div>`;
-  const tipsHtml = `<h3>${$t`Was jetzt am meisten bringt`} <button class="refresh" title="${$t`Aktualisieren`}">🔄</button></h3><ol class="probs">${tips.map((t, i) => `<li${t.go ? ` data-tip="${i}" style="cursor:pointer"` : ''}><b class="rk">${i + 1}</b><span>${t.html}</span><span class="imp" title="${$t`geschätzter Nutzen in den nächsten ${M} Minuten`}"><i style="width:${Math.max(6, t.v / tips[0].v * 100)}%"></i>≈ ${t.v} ${$t`Fr.`}</span></li>`).join('') || `<li>${$t`✅ Alles läuft rund!`}</li>`}</ol><small>${$t`≈ Fr. = geschätzter Nutzen in den nächsten ${M} Minuten.`} </small>`;
   const body = planView === 'cockpit' ? cockpit(types, cats, cnt, sup, dem, u) + tipsHtml
     : planView === 'prod' ? prodView(types, cats, cnt, sup, dem, u)
     : `${legend}<div style="overflow:auto">${svg}</div>${tipsHtml}<small>${$t`Tipp: Tippe auf ein Kästchen – die ganze Kette leuchtet auf. ℹ️ erklärt, wie es funktioniert.`}</small>`;
@@ -1421,8 +1428,7 @@ function openPlan() {
   el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { planView = 'ketten'; planCat = b.dataset.go; openPlan(); });
   el.querySelectorAll('.chart').forEach(c => c.querySelectorAll('.hit').forEach(r => r.onpointerenter = r.onclick = () => { c.querySelector('.val').textContent = r.dataset.v; })); // Antippen/Hovern: Wert oben anzeigen
   el.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { planCat = b.dataset.cat; openPlan(); });
-  el.querySelectorAll('.refresh').forEach(b => b.onclick = () => { const y = el.querySelector('.body').scrollTop; openPlan(); el.querySelector('.body').scrollTop = y; }); // Scrollposition behalten
-  el.querySelectorAll('[data-tip]').forEach(li => li.onclick = () => { el.hidden = true; tips[li.dataset.tip].go(); });
+  bindTips(el);
   centerTab(el);
   let focus = null; // Antippen: Zulieferer und Abnehmer bleiben hell, der Rest wird blass
   el.querySelectorAll('[data-k]').forEach(g => g.onclick = e => {
