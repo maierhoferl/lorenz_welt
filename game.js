@@ -1159,13 +1159,14 @@ function shopList() {
   return tabs;
 }
 const moneyTag = () => `<small class="money" style="font-weight:600;font-size:16px">${$t`– du hast ${G.money} Fr.`}</small>`;
+let tipTick = 0;
 setInterval(() => { // Laden/Cockpit offen: Kontostand und Kaufen-Knöpfe 1×/s nachführen, ohne neu zu zeichnen (Scroll, ℹ️ bleiben)
   if (!G) return;
   for (const el of [$('#shop'), $('#plan')]) if (!el.hidden) {
     el.querySelectorAll('.money').forEach(s => s.outerHTML = moneyTag());
     el.querySelectorAll('[data-buy]').forEach(b => b.disabled = !('can' in b.dataset) || G.money < +b.dataset.price);
   }
-  if (!$('#plan').hidden) openPlan(true); // Tipps laufend frisch
+  if (!$('#plan').hidden && ++tipTick % 5 === 0) openPlan(true); // Tipps alle 5 s frisch
 }, 1000);
 // Suche: Gross/Klein und Akzente egal (kase → Käse), alle Wörter müssen vorkommen – in Name, Rezept oder Hinweis
 const norm = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -1443,7 +1444,7 @@ function openPlan(tipsOnly) { // tipsOnly: nur die Tipp-Liste neu (1×/s), Rest 
     const b = document.createElement('button'), R = g.querySelector('rect').getBoundingClientRect();
     b.className = 'gobuy'; b.textContent = `${$t`🛒 Laden`}: ${THINGS[k].icon} ${THINGS[k].name}`;
     b.style.cssText = `position:fixed;left:${R.left}px;top:${R.bottom + 4}px;z-index:6;border:0;border-radius:10px;padding:8px 12px;font-weight:800;color:#fff;background:var(--green);box-shadow:0 2px 6px rgba(0,0,0,.3)`;
-    b.onclick = toBuy(k); el.appendChild(b);
+    b.onclick = () => { el.hidden = true; toBuy(k)(); }; el.appendChild(b); // Cockpit zu, sonst liegt der Laden dahinter (#plan steht im DOM nach #shop)
   });
   el.querySelector('.body').addEventListener('scroll', () => el.querySelector('.gobuy')?.remove(), { passive: true, capture: true }); // fixed-Knopf würde sonst beim Scrollen vom Kästchen wegrutschen
 }
