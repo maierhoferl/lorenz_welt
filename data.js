@@ -544,7 +544,7 @@ const THINGS = {
     info: 'Henri Dunant aus Genf sah 1859 eine schreckliche Schlacht, und niemand pflegte die Verletzten. Darum gründete er das Rote Kreuz. Sein Zeichen ist die umgekehrte Schweizer Fahne: rotes Kreuz auf Weiss. Bis heute bringt das Rote Kreuz Hilfe überall hin, wo Menschen in Not sind. Dunant bekam dafür den allerersten Friedensnobelpreis.' },
   // ----- 💻 Innovationspark: ab 175 -----
   quarzgrube: { kind: 'grow', name: 'Quarzsand-Grube', icon: '🔷', area: 'technopark', price: 155000, land: 175,
-    item: 'quarz', n: 6, time: 45, tool: 'technik',
+    item: 'quarz', n: 12, time: 45, tool: 'technik',
     info: 'Sand sieht langweilig aus, aber viele Körner sind aus Quarz – und darin steckt Silizium, der wichtigste Stoff für Computerchips! Aus Quarzsand macht man auch Glas. In den Alpen findet man sogar grosse, klare Bergkristalle: Das sind auch Quarze. Die Strahler suchen sie in Felsspalten.' },
   solarpark: { kind: 'grow', name: 'Alpen-Solarpark', icon: '🔆', area: 'technopark', price: 158000, land: 175,
     item: 'strom', n: 8, time: 40, tool: 'technik',

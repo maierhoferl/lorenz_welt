@@ -1351,6 +1351,8 @@ function openPlan(tipsOnly) { // tipsOnly: nur die Tipp-Liste neu (1×/s), Rest 
   const unitVal = f => eur(THINGS[f].item) * THINGS[f].n / Object.values(THINGS[f].in).reduce((a, b) => a + b); // Wert je Zutat nach Verarbeitung
   const ready = f => Object.keys(THINGS[f].in).every(i => sup[i] > 0); // nur vorschlagen, wenn ALLE Zutaten schon hergestellt werden
   const bestUser = (it, built, fed) => types.filter(f => THINGS[f].in?.[it] && (!built || cnt[f]) && ready(f) && (!fed || u[f] >= 0.9)).sort((a, b) => unitVal(b) - unitVal(a))[0]; // fed: hat genug von den anderen Zutaten
+  // Wert je Stück am Ende der Kette: fehlt ein billiger Rohstoff (Quarzsand), steht alles dahinter still (Chips) – so rutscht der Tipp nicht nach unten
+  const endVal = it => Math.max(eur(it), ...types.filter(f => cnt[f] && THINGS[f].in?.[it]).map(f => endVal(THINGS[f].item) * THINGS[f].n / THINGS[f].in[it])); // ponytail: ohne Memo, Ketten sind kurz und ohne Kreise (sonst hinge schon dep())
   let blocked = 0; // was gerade auf eine freie Tasche wartet
   for (const k of types) {
     const d = THINGS[k], it = d.item, fld = d.kind === 'grow' ? 'store' : 'out', cap = d.kind === 'grow' ? storeCap(d) : OUT_CAP;
@@ -1373,8 +1375,7 @@ function openPlan(tipsOnly) { // tipsOnly: nur die Tipp-Liste neu (1×/s), Rest 
     const s = sup[it] || 0, dm = dem[it] || 0, nd = need[it] || 0, makes = makers(it).map(k => THINGS[k].name).join(' / ');
     // Hersteller hungern selbst (u < 0.9)? Dann bringen mehr davon nichts – der Tipp steht weiter oben in der Kette
     if (nd && s < nd * 0.9 && !(s && makers(it).filter(k => cnt[k]).every(k => (u[k] ?? 1) < 0.9))) {
-      const f = bestUser(it, true);
-      tip((nd - s) * (f ? unitVal(f) : eur(it)) * M, $t`🔴 <b>Zu wenig ${nm(it)}</b>: gebraucht ${r(nd)}/min, hergestellt ${r(s)}/min.` + ' ' + (s ? $t`Kauf mehr ${makes}.` : $t`Niemand macht ${ITEMS[it].name} – kauf ${makes}!`), makers(it).length && toBuy(makers(it)[0]));
+      tip((nd - s) * endVal(it) * M, $t`🔴 <b>Zu wenig ${nm(it)}</b>: gebraucht ${r(nd)}/min, hergestellt ${r(s)}/min.` + ' ' + (s ? $t`Kauf mehr ${makes}.` : $t`Niemand macht ${ITEMS[it].name} – kauf ${makes}!`), makers(it).length && toBuy(makers(it)[0]));
     }
     if (!s) continue;
     const bu = bestUser(it, true, true), best = bestUser(it, false);
