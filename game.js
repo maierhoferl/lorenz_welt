@@ -658,16 +658,13 @@ function drawLot() {
   ctx.fillStyle = '#2f6fc4'; rrect(x + w - 26, y + hh / 2 - 10, 20, 20, 4); ctx.fill(); // P-Schild
   ctx.font = '800 15px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText('P', x + w - 16, y + hh / 2 + 6);
 }
-// Zweigstellen: jedes Fahrzeug verkauft nach der Tour beim Händler oder der Zweigstelle, die über die Strasse am nächsten liegt (parkSell),
-// und parkt dort (home) – die nächste Tour startet von da. So fahren Lastwagen in weit entfernten Bändern viel kürzer.
-// Parkplatz nach der Tour: der nächste – ausser dort stehen schon mehr als ihr Anteil, dann ein leererer, der höchstens 1.5× so weit ist.
-// So verteilen sich die Wagen auf Händler und Zweigstellen, statt sich an einer zu stauen.
-// ponytail: fester Faktor 1.5, Gewichtung nach Arbeit in der Nähe falls nötig
+// Zweigstellen: jedes Gebäude gehört zum Bezirk des Händlers oder der Zweigstelle, die am nächsten liegt (zoneOf).
+// Freie Wagen wählen den Bezirk mit der meisten Ware pro Wagen, holen nur dort ab, verkaufen beim nächsten Händler und parken dort (home).
+// So wandern die Wagen dorthin, wo sich Ware staut – auch zu weit entfernten Zweigstellen – und verteilen sich gleichmässig.
+// ponytail: Luftlinie statt Strassenlänge für den Bezirk, roadLen falls Strassenumwege die Zuordnung verfälschen
 const homed = (s, k) => trucks.filter(o => o !== k && o.home === s).length;
-function parkSell(k, p, h) {
-  const all = [h, ...branches()].map(s => [s, roadLen(p, s)]).sort((a, b) => a[1] - b[1]), fair = Math.ceil(trucks.length / all.length);
-  return (all.find(([s, d]) => homed(s, k) < fair && d <= all[0][1] * 1.5) || all[0])[0];
-}
+const zoneOf = p => [fixedE('haendler'), ...branches()].reduce((a, b) => Math.hypot(b.x - p.x, b.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? b : a);
+const nearSell = k => [fixedE('haendler'), ...branches()].reduce((a, b) => roadLen(k, b) < roadLen(k, a) ? b : a);
 const roadLen = (a, b) => road(a, b).reduce((s, q) => (s.d += Math.hypot(q.x - s.p.x, q.y - s.p.y), s.p = q, s), { d: 0, p: a }).d;
 function parkSpot(k, s, h) { // freies Parkfeld bei Händler (eigenes Feld auf dem Parkplatz) oder Zweigstelle (4 Felder)
   if (s === h) return parkAt(trucks.indexOf(k));
@@ -698,17 +695,25 @@ function spedition(dt) {
       // volles Lager oder Gebäude ohne Abnehmer: nicht auf den Takt warten (ohne Abnehmer schon ab 3 Stück)
       if (k.wait < lv.every && !todo.some(t => stuck(t) || t[fld(t)] > 2 && !hasConsumer(THINGS[t.type].item))) continue;
       if (!todo.length) { k.wait = lv.every - 2; continue; } // nichts zu holen: gleich nochmal schauen
-      // alle freien Fahrzeuge fahren gemeinsam los: erster Halt reihum (so sieht man mehrere unterwegs),
-      // danach geht jedes Gebäude an das Fahrzeug mit Platz, dessen letzter Halt am nächsten liegt
-      // (mit Zweigstellen: erster Halt ans nächste Fahrzeug, das noch keinen hat – so holt jedes in seiner Nähe ab)
-      const idle = trucks.filter(o => !o.route.length), left = idle.map(() => lv.cap), at = idle.map(o => ({ x: o.x, y: o.y })), fil = branches().length;
-      todo.forEach((t, j) => {
-        const p = pos(t), d = m => left[m] > 0 ? Math.hypot(p.x - at[m].x, p.y - at[m].y) : Infinity;
-        const free = idle.map((_, m) => m).filter(m => !idle[m].route.length);
-        const n = j < idle.length ? (fil ? free.reduce((b, m) => d(m) < d(b) ? m : b, free[0]) : j) : idle.reduce((b, _, m) => d(m) < d(b) ? m : b, 0);
-        if (left[n] <= 0) return; // alle voll
-        idle[n].route.push({ t, x: p.x, y: p.y + 24, hot: stuck(t) }); left[n] -= t[fld(t)]; at[n] = p;
-      });
+      // alle freien Fahrzeuge fahren gemeinsam los. Jedes wählt den Bezirk mit der meisten Ware pro Wagen
+      // (eigener Bezirk zählt 1.5×, damit nicht unnötig umgeparkt wird) und lädt dort nach Priorität bis voll
+      const idle = trucks.filter(o => !o.route.length), zone = new Map(todo.map(t => [t, zoneOf(pos(t))]));
+      const work = new Map(), cnt = new Map(), add = (m, s, v) => m.set(s, (m.get(s) || 0) + v);
+      for (const t of todo) add(work, zone.get(t), t[fld(t)] * (stuck(t) ? 2 : 1));
+      for (const o of trucks) if (o.route.length) add(cnt, o.home, 1);
+      for (const o of idle) {
+        const sc = s => (work.get(s) || 0) / ((cnt.get(s) || 0) + 1) * (s === o.home ? 1.5 : 1);
+        const z = [...work.keys()].reduce((a, b) => sc(b) > sc(a) ? b : a, null);
+        if (!z || !(work.get(z) > 0)) break; // keine Ware mehr übrig
+        let left = lv.cap;
+        for (const t of todo) {
+          if (left <= 0) break;
+          if (zone.get(t) !== z) continue;
+          const p = pos(t); o.route.push({ t, x: p.x, y: p.y + 24, hot: stuck(t) }); left -= t[fld(t)];
+          add(work, z, -t[fld(t)] * (stuck(t) ? 2 : 1)); zone.delete(t);
+        }
+        o.zone = z; add(cnt, z, 1);
+      }
       idle.forEach(o => {
         if (!o.route.length) return;
         // Halte nach nächstem Nachbarn ordnen: nahe Häuser nacheinander statt Zickzack nach Priorität –
@@ -717,7 +722,7 @@ function spedition(dt) {
         const seq = []; let c = o;
         for (const rest of [o.route.filter(r => r.hot), o.route.filter(r => !r.hot)])
           while (rest.length) { const i = rest.reduce((b, r, m) => Math.hypot(r.x - c.x, r.y - c.y) < Math.hypot(rest[b].x - c.x, rest[b].y - c.y) ? m : b, 0); c = rest.splice(i, 1)[0]; seq.push(c); }
-        const sell = parkSell(o, seq.at(-1), h);
+        const sell = zoneOf(seq.at(-1)); // Bezirk = nächster Händler
         o.route = seq; o.wait = 0; o.home = sell; o.route.push({ ...parkSpot(o, sell, h), sell }); // verkaufen und dort parken
       });
       continue;
@@ -728,7 +733,7 @@ function spedition(dt) {
       // nah = am Haus oder an der Stelle, wo seine Zufahrt auf die Strasse trifft (Wagen auf der Strasse sind oft >2 Kacheln vom Haus)
       const near = t => { const p = { x: pos(t).x, y: pos(t).y + 24 }; if (Math.abs(p.x - k.x) > 8 * T || Math.abs(p.y - k.y) > 8 * T) return false; const s = snap(p); return Math.hypot(p.x - k.x, p.y - k.y) < 2 * T || s && Math.hypot(s.x - k.x, s.y - k.y) < 1.5 * T; };
       const head = new Set(trucks.map(o => o.route[0]?.t)); // schon direkt angefahren: dem anderen lassen
-      const t = G.things.find(t => stuck(t) && !head.has(t) && near(t) && surplus(THINGS[t.type].item));
+      const t = G.things.find(t => stuck(t) && !head.has(t) && near(t) && surplus(THINGS[t.type].item) && zoneOf(pos(t)) === k.zone); // nur im eigenen Bezirk, sonst lädt er auf dem Weg zu einer fernen Zweigstelle voll
       if (t) { // anderen Wagen, die es erst später eingeplant haben, wegnehmen – wer vorbeifährt, holt ab
         for (const o of trucks) o.route = o.route.filter(q => q.t !== t);
         const p = pos(t); k.route.unshift({ t, x: p.x, y: p.y + 24, hot: true }); k.path = null;
@@ -745,10 +750,10 @@ function spedition(dt) {
       const it = THINGS[r.t.type].item, f = fld(r.t), n = surplus(it) ? r.t[f] : 0; // immer den ganzen Vorrat mitnehmen, auch wenn es über die Ladung geht
       r.t[f] -= n; k.load += n; k.sum += n * ITEMS[it].price; k.cargo = k.cargo || {}; if (n) k.cargo[it] = (k.cargo[it] || 0) + n;
       earn(n * ITEMS[it].price); // gleich gutschreiben: Fahrzeuge werden nicht gespeichert, sonst wäre die Ladung beim Verlassen weg
-      if (k.load >= lv.cap) { const s = [h, ...branches()].reduce((a, b) => roadLen(k, b) < roadLen(k, a) ? b : a); k.home = s; k.route = [{ ...parkSpot(k, s, h), sell: s }]; } // voll: restliche Halte auslassen, immer zum nächsten Händler (nicht verteilen)
+      if (k.load >= lv.cap) { const s = nearSell(k); k.home = s; k.route = [{ ...parkSpot(k, s, h), sell: s }]; } // voll: restliche Halte auslassen, immer zum nächsten Händler (nicht verteilen)
       else { // unterwegs voll gewordenes verarbeitetes Gebäude (Arbeit steht), das kein Wagen eingeplant hat: nächstes gleich als nächsten Halt einschieben
         const busy = new Set(trucks.flatMap(o => o.route.map(q => q.t)));
-        const hot = G.things.filter(t => !busy.has(t) && THINGS[t.type].kind !== 'grow' && t.out + THINGS[t.type].n > OUT_CAP && k.load + t.out <= lv.cap && surplus(THINGS[t.type].item));
+        const hot = G.things.filter(t => !busy.has(t) && THINGS[t.type].kind !== 'grow' && t.out + THINGS[t.type].n > OUT_CAP && k.load + t.out <= lv.cap && surplus(THINGS[t.type].item) && zoneOf(pos(t)) === k.zone);
         const t = hot.reduce((b, t) => !b || Math.hypot(pos(t).x - k.x, pos(t).y - k.y) < Math.hypot(pos(b).x - k.x, pos(b).y - k.y) ? t : b, null);
         if (t) { const p = pos(t); k.route.unshift({ t, x: p.x, y: p.y + 24, hot: true }); }
       }
