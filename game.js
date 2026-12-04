@@ -542,7 +542,7 @@ function update(dt) {
   if ((acc.tr += dt) > 0.35) { acc.tr = 0; transfers(); }
   spedition(dt);
   if ((acc.w += dt) > 0.5) { acc.w = 0; warnings(); checkStage(); }
-  if ((acc.st += dt) > 1) { acc.st = 0; acc.sa += busyShare(); if (++acc.sn >= 60) logMinute(); } // Cockpit: Auslastung 1×/s messen, jede Spielminute ein Punkt im Verlauf
+  if ((acc.st += dt) > 1) { acc.st = 0; acc.sa += busyShare(); if (G.tools.spedition && G.things.length) jam = jam * 0.97 + G.things.filter(jammed).length / G.things.length * 0.03; if (++acc.sn >= 60) logMinute(); } // Cockpit: Auslastung 1×/s messen, jede Spielminute ein Punkt im Verlauf
   interact(dt);
   if ((acc.hud += dt) > 0.25) { acc.hud = 0; hud(); seasonTick(); }
   folkTick(dt); evTick(dt);
@@ -661,10 +661,23 @@ function drawLot() {
 // Zweigstellen: jedes Gebäude gehört zum Bezirk des Händlers oder der Zweigstelle, die am nächsten liegt (zoneOf).
 // Freie Wagen wählen den Bezirk mit der meisten Ware pro Wagen, holen nur dort ab, verkaufen beim nächsten Händler und parken dort (home).
 // So wandern die Wagen dorthin, wo sich Ware staut – auch zu weit entfernten Zweigstellen – und verteilen sich gleichmässig.
-// ponytail: Luftlinie statt Strassenlänge für den Bezirk, roadLen falls Strassenumwege die Zuordnung verfälschen
+// Bezirk und Reihenfolge der Halte nach Strassenlänge: zwei Reihen sind 5 Kacheln auseinander, über die Hauptstrasse aber 40–70.
 const homed = (s, k) => trucks.filter(o => o !== k && o.home === s).length;
-const zoneOf = p => [fixedE('haendler'), ...branches()].reduce((a, b) => Math.hypot(b.x - p.x, b.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? b : a);
+let zMemo = { k: '' };
+function zoneOf(p) { // nach Strassenlänge, je Kachel gemerkt, bis eine Zweigstelle oder ein Band dazukommt
+  const S = [fixedE('haendler'), ...branches()], key = S.map(s => s.x + ',' + s.y).join() + '|' + G.land + '|' + G.ext.length;
+  if (zMemo.k !== key) zMemo = { k: key, m: new Map() };
+  const pk = Math.round(p.x / T) + ',' + Math.round(p.y / T);
+  let z = zMemo.m.get(pk);
+  if (!z) { const d = S.map(s => roadLen(p, s)); z = S[d.indexOf(Math.min(...d))]; zMemo.m.set(pk, z); }
+  return z;
+}
 const nearSell = k => [fixedE('haendler'), ...branches()].reduce((a, b) => roadLen(k, b) < roadLen(k, a) ? b : a);
+// LKW-Kapazität: Gebäude, deren Lager voll ist und deren Ware niemand mehr abnimmt, warten auf einen Wagen.
+// jam = gleitender Anteil solcher Gebäude (~30 s), tourT = gleitende Dauer einer Tour – beides für den Hinweis im Cockpit und über den Gebäuden
+const jammed = t => { const d = THINGS[t.type]; return (d.kind === 'grow' ? t.store >= storeCap(d) : t.out + d.n > OUT_CAP) && surplus(d.item); };
+let jam = 0, tourT = 0;
+const lkwShort = () => G.tools.spedition && jam > 0.015;
 const roadLen = (a, b) => road(a, b).reduce((s, q) => (s.d += Math.hypot(q.x - s.p.x, q.y - s.p.y), s.p = q, s), { d: 0, p: a }).d;
 function parkSpot(k, s, h) { // freies Parkfeld bei Händler (eigenes Feld auf dem Parkplatz) oder Zweigstelle (4 Felder)
   if (s === h) return parkAt(trucks.indexOf(k));
@@ -696,13 +709,14 @@ function spedition(dt) {
       if (k.wait < lv.every && !todo.some(t => stuck(t) || t[fld(t)] > 2 && !hasConsumer(THINGS[t.type].item))) continue;
       if (!todo.length) { k.wait = lv.every - 2; continue; } // nichts zu holen: gleich nochmal schauen
       // alle freien Fahrzeuge fahren gemeinsam los. Jedes wählt den Bezirk mit der meisten Ware pro Wagen
-      // (eigener Bezirk zählt 1.5×, damit nicht unnötig umgeparkt wird) und lädt dort nach Priorität bis voll
+      // (Warenwert; eigener Bezirk zählt 2×, damit nicht unnötig umgeparkt wird – weite Anfahrten kosten mehr, als ein vollerer Bezirk bringt) und lädt dort nach Priorität bis voll
       const idle = trucks.filter(o => !o.route.length), zone = new Map(todo.map(t => [t, zoneOf(pos(t))]));
       const work = new Map(), cnt = new Map(), add = (m, s, v) => m.set(s, (m.get(s) || 0) + v);
-      for (const t of todo) add(work, zone.get(t), t[fld(t)] * (stuck(t) ? 2 : 1));
+      const wv = t => val(t) * (stuck(t) ? 2 : 1); // Warenwert, volle Lager doppelt
+      for (const t of todo) add(work, zone.get(t), wv(t));
       for (const o of trucks) if (o.route.length) add(cnt, o.home, 1);
       for (const o of idle) {
-        const sc = s => (work.get(s) || 0) / ((cnt.get(s) || 0) + 1) * (s === o.home ? 1.5 : 1);
+        const sc = s => (work.get(s) || 0) / ((cnt.get(s) || 0) + 1) * (s === o.home ? 2 : 1);
         const z = [...work.keys()].reduce((a, b) => sc(b) > sc(a) ? b : a, null);
         if (!z || !(work.get(z) > 0)) break; // keine Ware mehr übrig
         let left = lv.cap;
@@ -710,7 +724,7 @@ function spedition(dt) {
           if (left <= 0) break;
           if (zone.get(t) !== z) continue;
           const p = pos(t); o.route.push({ t, x: p.x, y: p.y + 24, hot: stuck(t) }); left -= t[fld(t)];
-          add(work, z, -t[fld(t)] * (stuck(t) ? 2 : 1)); zone.delete(t);
+          add(work, z, -wv(t)); zone.delete(t);
         }
         o.zone = z; add(cnt, z, 1);
       }
@@ -718,12 +732,12 @@ function spedition(dt) {
         if (!o.route.length) return;
         // Halte nach nächstem Nachbarn ordnen: nahe Häuser nacheinander statt Zickzack nach Priorität –
         // aber Gebäude mit vollem Lager (hot) zuerst, sonst ist der Wagen voll, bevor er dort ankommt, und lässt sie aus
-        // ponytail: greedy nearest neighbour, O(n²) bei wenigen Halten egal
+        // ponytail: greedy nearest neighbour über roadLen, O(n²) road()-Aufrufe je Abfahrt – bei ~20 Halten < 2 ms
         const seq = []; let c = o;
         for (const rest of [o.route.filter(r => r.hot), o.route.filter(r => !r.hot)])
-          while (rest.length) { const i = rest.reduce((b, r, m) => Math.hypot(r.x - c.x, r.y - c.y) < Math.hypot(rest[b].x - c.x, rest[b].y - c.y) ? m : b, 0); c = rest.splice(i, 1)[0]; seq.push(c); }
+          while (rest.length) { const d = rest.map(r => roadLen(c, r)), i = d.indexOf(Math.min(...d)); c = rest.splice(i, 1)[0]; seq.push(c); }
         const sell = zoneOf(seq.at(-1)); // Bezirk = nächster Händler
-        o.route = seq; o.wait = 0; o.home = sell; o.route.push({ ...parkSpot(o, sell, h), sell }); // verkaufen und dort parken
+        o.route = seq; o.wait = 0; o.tour0 = time; o.home = sell; o.route.push({ ...parkSpot(o, sell, h), sell }); // verkaufen und dort parken
       });
       continue;
     }
@@ -757,7 +771,8 @@ function spedition(dt) {
         const t = hot.reduce((b, t) => !b || Math.hypot(pos(t).x - k.x, pos(t).y - k.y) < Math.hypot(pos(b).x - k.x, pos(b).y - k.y) ? t : b, null);
         if (t) { const p = pos(t); k.route.unshift({ t, x: p.x, y: p.y + 24, hot: true }); }
       }
-    } else if (k.sum) { const s = r.sell || h; floater(s.x, s.y - 90, $t`🚚 +${k.sum} Fr.`); AU.sfx('cash'); k.load = k.sum = 0; k.cargo = {}; }
+    } else if (r.sell && k.tour0 != null) { tourT = tourT ? tourT * 0.8 + (time - k.tour0) * 0.2 : time - k.tour0; k.tour0 = null; }
+    if (!r.t && k.sum) { const s = r.sell || h; floater(s.x, s.y - 90, $t`🚚 +${k.sum} Fr.`); AU.sfx('cash'); k.load = k.sum = 0; k.cargo = {}; }
   }
 }
 function warnings() {
@@ -767,12 +782,14 @@ function warnings() {
     const d = THINGS[t.type]; t.warn = ''; t.wl = 'red';
     if (d.kind === 'grow') {
       if (t.store >= storeCap(d)) {
+        if (lkwShort() && surplus(d.item)) { t.warn = $t`Lager voll – die Lastwagen kommen nicht nach! Kauf im Laden noch ein Fahrzeug.`; continue; }
         if (hasConsumer(d.item)) { t.warn = $t`Zu viel ${ITEMS[d.item].name} – die Verarbeitung kommt nicht nach. Hol etwas ab oder baue mehr!`; t.wl = 'yellow'; }
         else t.warn = $t`Lager voll! Hol ${ITEMS[d.item].name} ab und bring es zum Händler.`;
       }
       continue;
     }
     if (t.out + d.n > OUT_CAP) {
+      if (lkwShort() && surplus(d.item)) { t.warn = $t`Lager voll – die Lastwagen kommen nicht nach! Kauf im Laden noch ein Fahrzeug.`; continue; }
       t.warn = hasConsumer(d.item) ? $t`Lager voll – die nächste Station schafft nicht so viel ${ITEMS[d.item].name}. Hol etwas ab und verkauf es!` : $t`Lager voll! Hol ${ITEMS[d.item].name} ab und verkauf es.`;
       if (hasConsumer(d.item)) t.wl = 'yellow';
       continue;
@@ -1390,12 +1407,13 @@ function openPlan(tipsOnly) { // tipsOnly: nur die Tipp-Liste neu (1×/s), Rest 
     if (dm && manual.length) tip(s * eur(it) * M * 0.5, $t`✋ <b>${ITEMS[it].name} wird von Hand geerntet</b> – du musst es selbst zur Verarbeitung bringen. Automatisch geht es mit: ${[...new Set(manual.map(k => TOOLS[THINGS[k].tool].levels.find(l => l.auto).name))].join(', ')}.`, toShop(2));
   }
   // Transport: alles über dem Bedarf geht zum Händler – bei voller Produktion, damit man vor dem Engpass gewarnt wird.
-  // ponytail: Fahrzeug-Leistung = cap pro Takt; lange Fahrwege machen es langsamer, das schätzen wir nicht.
+  // LKW-Kapazität nur gemessen (jam): eine Rechnung aus cap/Takt war 10× zu optimistisch (Touren dauern 1–2 Min.),
+  // eine aus voller Gebäude-Leistung 4× zu pessimistisch (Ketten laufen selten voll) – beides gab falschen Alarm oder keinen.
   const sellIt = Object.keys(cap).filter(it => cap[it] > (dem[it] || 0) * 1.1), sellN = sellIt.reduce((a, it) => a + cap[it] - (dem[it] || 0), 0);
   const sellV = sellIt.reduce((a, it) => a + (cap[it] - (dem[it] || 0)) * eur(it), 0), lvS = G.tools.spedition && toolLv('spedition');
-  const truckN = lvS ? truckCount() * lvS.cap / lvS.every * 60 : 0;
+  const jamT = lvS ? G.things.filter(jammed) : [], jamV = jamT.reduce((a, t) => a + perMin(THINGS[t.type]) * eur(THINGS[t.type].item), 0) * M;
   if (sellN >= 1 && !lvS) tip(sellV * M * 0.3, $t`🚚 <b>Kein Spediteur</b>: deine Gebäude machen bis ${r(sellN)} Waren/min zum Verkaufen – die musst du alle selbst zum Händler tragen. Ein Spediteur aus dem Laden macht das für dich.`, toShop(2));
-  if (lvS && sellN > truckN * 1.05) tip(sellV * (1 - truckN / sellN) * M, $t`⚠️ <b>Zu wenig Transport</b>: deine Gebäude machen bis ${r(sellN)} Waren/min zum Verkaufen, ${truckCount()}× ${lvS.name} schafft nur ≈ ${r(truckN)}/min. Kauf im Laden noch ein Fahrzeug oder ein grösseres – sonst werden die Lager voll und die Arbeit steht.`, toShop(2));
+  if (lvS && lkwShort() && jamT.length >= 3) tip(jamV, $t`🚛 <b>Nicht genug LKW-Kapazität</b>: ${jamT.length} Gebäude stehen still, weil ihr Lager voll ist und kein Wagen rechtzeitig kommt. Du hast ${truckCount()}× ${lvS.name}, eine Tour dauert ≈ ${Math.round(tourT)} s. Kauf im Laden noch ein Fahrzeug oder ein grösseres.`, toShop(2));
   tips.sort((a, b) => b.v - a.v);
   const kinds = [...new Set([...tips.map(t => t.kind), ...tipOff])], shown = tips.filter(t => !tipOff.has(t.kind));
   const tipsHtml = `<div class="tipbox"><h3>${$t`Was jetzt am meisten bringt`}</h3>${kinds.length > 1 || tipOff.size ? `<div class="tipf">${kinds.map(k => `<button data-kind="${k}" class="${tipOff.has(k) ? '' : 'on'}" title="${$t`ein-/ausblenden`}">${k} ${tips.filter(t => t.kind === k).length}</button>`).join('')}</div>` : ''}<ol class="probs">${shown.map((t, i) => `<li${t.go ? ` data-tip="${i}" style="cursor:pointer"` : ''}><b class="rk">${i + 1}</b><span>${t.html}</span><span class="imp" title="${$t`geschätzter Nutzen in den nächsten ${M} Minuten`}"><i style="width:${Math.max(6, t.v / shown[0].v * 100)}%"></i>≈ ${t.v} ${$t`Fr.`}</span></li>`).join('') || `<li>${tips.length ? $t`Alle Tipps ausgeblendet.` : $t`✅ Alles läuft rund!`}</li>`}</ol><small>${$t`≈ Fr. = geschätzter Nutzen in den nächsten ${M} Minuten.`} </small></div>`;
