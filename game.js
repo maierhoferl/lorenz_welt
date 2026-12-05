@@ -366,18 +366,23 @@ function cityPlan() {
   return cityMemo.v;
 }
 const inCity = p => { const c = cityPlan(); return p.y > c.top * T && (p.x < (ROAD_X2 - 1) * T || p.y > c.eastTop * T); }; // Pixel
-const longRow = p => cityPlan().rows.some(r => r.y * T === p.y && r.x1 > ROAD_X2); // Querstrasse kreuzt die Oststrasse
 // Wege: Hof-Wege, Hauptstrasse (Nord–Süd) und je Band eine Strasse bis ans Bandende
 // paths(): dazu die Zufahrten der Zweigstellen (werden automatisch gebaut); basePaths(): nur das feste Strassennetz
 const paths = () => basePaths().concat(branches().flatMap(b => spur(b).map(z => z.pts.map(q => [q.x / T, q.y / T]))));
 let bpMemo = null;
 function basePaths() { // Spalte 2: Querwege ab der Oststrasse, die oben über y 10.2 an die Hauptstrasse anschliesst
-  const key = [G.land, G.ext?.length].join(); // hängt nur an Landstufe und Zusatzbändern; snap() ruft das sehr oft
+  const key = [G.land, G.ext?.length, ...branches().map(b => [b.x, b.y, b.s])].join(); // hängt an Landstufe, Zusatzbändern und Zweigstellen; snap() ruft das sehr oft
   if (bpMemo?.g === G && bpMemo.key === key) return bpMemo.v;
   const L = bandSegs().flatMap(s => (s.a.lane || []).filter((_, j) => s.n > j).map(y => [y, segEnd(s) + 1.8, s.a.x > ROAD_X2 ? ROAD_X2 : ROAD_X])); // Dorf: Strasse erst, wenn ihre Reihe Plätze hat
   const c = cityPlan(), cy = c.rows.length ? c.rows.at(-1).y : 0; // Haupt- und Oststrasse laufen bis zur letzten Querstrasse im Stadtviertel
-  const end = x0 => Math.max(cy, ...L.filter(l => l[2] === x0).map(l => l[0])), east = L.some(l => l[2] === ROAD_X2) || c.east ? [[[ROAD_X, 10.2], [ROAD_X2, 10.2], [ROAD_X2, end(ROAD_X2)]]] : [];
-  bpMemo = { g: G, key, v: PATHS.concat([[[ROAD_X, 10.2], [ROAD_X, end(ROAD_X)]]], east, L.map(([y, x, x0]) => [[x0, y], [x, y]]), c.rows.map(r => [[ROAD_X, r.y], [r.x1, r.y]])) };
+  const end = x0 => Math.max(cy, ...L.filter(l => l[2] === x0).map(l => l[0])), on2 = L.some(l => l[2] === ROAD_X2) || c.east, yE = Math.max(end(ROAD_X), end(ROAD_X2));
+  // Gitter: gibt es die Oststrasse, läuft sie so weit nach Süden wie die Hauptstrasse, und jeder Querweg aus Spalte 1 (auch im
+  // Stadtviertel) führt über die Wiese weiter bis zu ihr – ausser eine Zweigstelle oder ein Weidezaun steht im Weg
+  const free = (y, xa) => !branches().some(b => { const r = filRect(b); return r[2] < y * T + 0.5 * T && r[3] > y * T - 0.5 * T && r[1] > xa * T && r[0] < ROAD_X2 * T; })
+    && !pastures().some(P => y > P.y - 0.5 && y < P.y + P.h + 0.5 && P.x + P.w > xa && P.x < ROAD_X2);
+  const rung = (y, x) => on2 && x < ROAD_X2 && free(y, x) ? ROAD_X2 : x;
+  const east = on2 ? [[[ROAD_X, 10.2], [ROAD_X2, 10.2], [ROAD_X2, yE]]] : [];
+  bpMemo = { g: G, key, v: PATHS.concat([[[ROAD_X, 10.2], [ROAD_X, on2 ? yE : end(ROAD_X)]]], east, L.map(([y, x, x0]) => [[x0, y], [x0 === ROAD_X ? rung(y, x) : x, y]]), c.rows.map(r => [[ROAD_X, r.y], [rung(r.y, r.x1), r.y]])) };
   return bpMemo.v;
 }
 function freeSlot(area) {
@@ -625,7 +630,7 @@ function transfers() {
 
 // Spediteur: jedes Fahrzeug startet alle <every> s beim Händler, fährt zu Gebäuden mit Endprodukten,
 // lädt bis <cap> Überschuss (surplus: kein Abnehmer hat Platz) ein und verkauft beim Händler. Gefahren wird auf der Strasse (road).
-// Strassennetz = Hauptstrasse (x = ROAD_X) + Querwege. Zufahrt = kürzeste Gerade zur Strasse, die nicht durch den See geht.
+// Strassennetz = Haupt- und Oststrasse + Querwege (Gitter, kürzester Weg: roadMid). Zufahrt = kürzeste Gerade zur Strasse, die nicht durch den See geht.
 const wet = (a, b) => { for (let s = 0; s <= 1; s += 0.05) if (inLake(a.x + (b.x - a.x) * s, a.y + (b.y - a.y) * s, 0.5)) return true; return false; };
 function snap(p) { // nächster Strassenpunkt (Pixel); main = auf der Hauptstrasse, sonst auf dem Querweg in Zeile y
   let best = null, bd = Infinity;
@@ -658,13 +663,40 @@ function road(a, b) { // Wegpunkte von a nach b: Zufahrt → Querweg → Hauptst
   }
   return best || [b];
 }
-function roadMid(sa, sb) { // Strassenstück zwischen zwei Strassenpunkten (wie snap())
-  const R = ROAD_X * T, R2 = ROAD_X2 * T, Y0 = 10.2 * T, c2 = p => p.x > R2 - 1 && !inCity(p); // c2: Spalte 2 (an der Oststrasse); Stadtviertel: Querstrassen ab der Hauptstrasse
-  const up = p => c2(p) ? [p, { x: R2, y: p.y }, { x: R2, y: Y0 }, { x: R, y: Y0 }] : [p, { x: R, y: p.y }]; // bis auf die Hauptstrasse
-  const via = X => [sa, { x: X, y: sa.y }, { x: X, y: sb.y }, sb], e2 = p => c2(p) || inCity(p) && longRow(p); // e2: über die Oststrasse erreichbar
-  return !sa.main && !sb.main && sa.y === sb.y && (c2(sa) === c2(sb) || sa.y === Y0) ? [sa, sb] // gleicher Querweg?
-    : inCity(sa) && inCity(sb) ? via(longRow(sa) && longRow(sb) && Math.abs(sa.x - R2) + Math.abs(sb.x - R2) < Math.abs(sa.x - R) + Math.abs(sb.x - R) ? R2 : R) // im Viertel: näher gelegene Nord-Süd-Strasse
-    : e2(sa) && e2(sb) ? via(R2) : [...up(sa), ...up(sb).reverse()];
+// Strassenstück zwischen zwei Strassenpunkten (wie snap()): kürzester Weg im Strassennetz. Knoten = Enden und Kreuzungen aller
+// Strassen aus basePaths() (alle achsenparallel), Abstände aller Knotenpaare einmal je Netz (Floyd–Warshall)
+// ponytail: O(Knoten³) je Netzänderung, bei ~200 Knoten ein paar ms beim Landkauf – Dijkstra je Anfrage, falls das Netz viel grösser wird
+let rgMemo = null;
+function roadGraph() {
+  const P = basePaths(); if (rgMemo?.p === P) return rgMemo;
+  const S = P.flatMap(p => p.slice(1).map((q, j) => ({ x0: Math.min(p[j][0], q[0]) * T, x1: Math.max(p[j][0], q[0]) * T, y0: Math.min(p[j][1], q[1]) * T, y1: Math.max(p[j][1], q[1]) * T })));
+  const on = (s, x, y) => x > s.x0 - 0.5 && x < s.x1 + 0.5 && y > s.y0 - 0.5 && y < s.y1 + 0.5;
+  const N = [], id = new Map(), add = (x, y) => { const k = Math.round(x) + ',' + Math.round(y); if (!id.has(k)) { id.set(k, N.length); N.push({ x, y }); } };
+  for (const s of S) { add(s.x0, s.y0); add(s.x1, s.y1); if (s.x0 === s.x1) for (const o of S) if (on(s, s.x0, o.y0) && on(o, s.x0, o.y0)) add(s.x0, o.y0); } // Kreuzung: x der senkrechten, y der waagrechten
+  const n = N.length, D = new Float64Array(n * n).fill(Infinity), nx = new Int32Array(n * n).fill(-1);
+  for (const s of S) { // Knoten je Strasse der Reihe nach, Nachbarn verbinden
+    s.n = N.map((q, i) => i).filter(i => on(s, N[i].x, N[i].y)).sort((a, b) => N[a].x + N[a].y - N[b].x - N[b].y);
+    for (let k = 1; k < s.n.length; k++) { const a = s.n[k - 1], b = s.n[k], d = Math.abs(N[a].x - N[b].x) + Math.abs(N[a].y - N[b].y);
+      if (d < D[a * n + b]) { D[a * n + b] = D[b * n + a] = d; nx[a * n + b] = b; nx[b * n + a] = a; } }
+  }
+  for (let i = 0; i < n; i++) { D[i * n + i] = 0; nx[i * n + i] = i; }
+  for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const ik = D[i * n + k]; if (ik === Infinity) continue;
+    for (let j = 0; j < n; j++) if (ik + D[k * n + j] < D[i * n + j]) { D[i * n + j] = ik + D[k * n + j]; nx[i * n + j] = nx[i * n + k]; } }
+  return rgMemo = { p: P, S, N, n, D, nx, on };
+}
+function roadMid(sa, sb) {
+  const { S, N, n, D, nx, on } = roadGraph(), d1 = (p, q) => Math.abs(p.x - q.x) + Math.abs(p.y - q.y);
+  const ends = p => S.filter(s => on(s, p.x, p.y)).flatMap(s => { // nächster Knoten davor und danach auf jeder Strasse durch p
+    const t = q => q.x + q.y, a = s.n.findLast(i => t(N[i]) <= t(p)), b = s.n.find(i => t(N[i]) >= t(p));
+    return [a, b].filter(i => i !== undefined);
+  });
+  let best = S.some(s => on(s, sa.x, sa.y) && on(s, sb.x, sb.y)) ? [d1(sa, sb), -1, -1] : [Infinity]; // gleiche Strasse: direkt
+  const A = ends(sa), B = ends(sb);
+  for (const a of A) for (const b of B) { const d = d1(sa, N[a]) + D[a * n + b] + d1(N[b], sb); if (d < best[0]) best = [d, a, b]; }
+  if (!(best[1] >= 0)) return [sa, sb]; // ponytail: nicht verbunden → gerade hin (kommt im festen Netz nicht vor)
+  const w = [sa]; for (let i = best[1]; ; i = nx[i * n + best[2]]) { if (d1(N[i], w.at(-1)) > 0.5) w.push({ x: N[i].x, y: N[i].y }); if (i === best[2]) break; }
+  if (d1(sb, w.at(-1)) <= 0.5 && w.length > 1) w.pop();
+  w.push(sb); return w;
 }
 // Zufahrten einer Zweigstelle: zu jeder Strasse in der Nähe (bis SPUR_D Kacheln) eine, mindestens zur nächsten – so wird sie
 // zur Kreuzung und die Wagen fahren von jeder Seite direkt an. Nur gerade Stücke; liegt die Strasse hinter dem Haus (Norden),
@@ -673,7 +705,7 @@ function roadMid(sa, sb) { // Strassenstück zwischen zwei Strassenpunkten (wie 
 const SPUR_D = 6, SPUR_X = 16, spurMemo = new WeakMap();
 function spur(b) {
   const key = [b.x, b.y, b.s, G.land, G.ext?.length].join(); let m = spurMemo.get(b);
-  if (m?.key === key) return m.v;
+  if (m?.key === key && m.bp === basePaths()) return m.v;
   const sc = b.s || 1, lot = { x: b.x, y: b.y + FIL_PY * sc * T }, near = new Map();
   for (const pl of basePaths()) for (let j = 1; j < pl.length; j++) { // je Strasse (Nord–Süd: x, Querweg: y) der nächste Punkt
     const [ax, ay] = pl[j - 1], [bx, by] = pl[j], main = ax === bx, x0 = Math.min(ax, bx) * T, x1 = Math.max(ax, bx) * T;
@@ -703,7 +735,7 @@ function spur(b) {
     if (pts.some((p, i) => i && wet(pts[i - 1], p)) || v.some(o => Math.hypot(o.end.x - end.x, o.end.y - end.y) < T)) continue;
     v.push({ pts, end }); if (ext !== false) dir.add(ext);
   }
-  spurMemo.set(b, { key, v }); return v;
+  spurMemo.set(b, { key, v, bp: basePaths() }); return v;
 }
 const fld = t => THINGS[t.type].kind === 'grow' ? 'store' : 'out'; // Lagerfeld: Ernte vs. fertige Ware
 const truckCount = () => G.tools.spedition ? 1 + (G.lkw || 0) : 0;
