@@ -702,9 +702,10 @@ function spedition(dt) {
       const { sup, dem } = rates(), over = t => { const it = THINGS[t.type].item; return !dem[it] || sup[it] > dem[it] * 1.1; };
       const sp = {}, sur = it => sp[it] ??= surplus(it); // surplus() ist O(Gebäude) – je Ware nur einmal
       // ganz zuerst: Gebäude mit vollem Lager (dort steht die Arbeit), wertvollste zuerst
-      // Rohprodukte (kind 'grow') ganz hinten: nur mit Platz, der nach allen verarbeiteten Waren noch frei ist
+      // Rohprodukte (kind 'grow') nur, wenn sonst nichts abzuholen ist
       const raw = t => THINGS[t.type].kind === 'grow';
-      const todo = G.things.filter(t => t[fld(t)] > 0 && !busy.has(t) && sur(THINGS[t.type].item)).sort((a, b) => raw(a) - raw(b) || stuck(b) - stuck(a) || (stuck(a) ? 0 : over(b) - over(a)) || val(b) - val(a));
+      let todo = G.things.filter(t => t[fld(t)] > 0 && !busy.has(t) && sur(THINGS[t.type].item)).sort((a, b) => stuck(b) - stuck(a) || (stuck(a) ? 0 : over(b) - over(a)) || val(b) - val(a));
+      if (todo.some(t => !raw(t))) todo = todo.filter(t => !raw(t));
       // volles Lager oder Gebäude ohne Abnehmer: nicht auf den Takt warten (ohne Abnehmer schon ab 3 Stück)
       if (k.wait < lv.every && !todo.some(t => stuck(t) || t[fld(t)] > 2 && !hasConsumer(THINGS[t.type].item))) continue;
       if (!todo.length) { k.wait = lv.every - 2; continue; } // nichts zu holen: gleich nochmal schauen
@@ -747,7 +748,7 @@ function spedition(dt) {
       // nah = am Haus oder an der Stelle, wo seine Zufahrt auf die Strasse trifft (Wagen auf der Strasse sind oft >2 Kacheln vom Haus)
       const near = t => { const p = { x: pos(t).x, y: pos(t).y + 24 }; if (Math.abs(p.x - k.x) > 8 * T || Math.abs(p.y - k.y) > 8 * T) return false; const s = snap(p); return Math.hypot(p.x - k.x, p.y - k.y) < 2 * T || s && Math.hypot(s.x - k.x, s.y - k.y) < 1.5 * T; };
       const head = new Set(trucks.map(o => o.route[0]?.t)); // schon direkt angefahren: dem anderen lassen
-      const t = G.things.find(t => stuck(t) && !head.has(t) && near(t) && surplus(THINGS[t.type].item) && zoneOf(pos(t)) === k.zone); // nur im eigenen Bezirk, sonst lädt er auf dem Weg zu einer fernen Zweigstelle voll
+      const t = G.things.find(t => stuck(t) && THINGS[t.type].kind !== 'grow' && !head.has(t) && near(t) && surplus(THINGS[t.type].item) && zoneOf(pos(t)) === k.zone); // nur im eigenen Bezirk, sonst lädt er auf dem Weg zu einer fernen Zweigstelle voll
       if (t) { // anderen Wagen, die es erst später eingeplant haben, wegnehmen – wer vorbeifährt, holt ab
         for (const o of trucks) o.route = o.route.filter(q => q.t !== t);
         const p = pos(t); k.route.unshift({ t, x: p.x, y: p.y + 24, hot: true }); k.path = null;
