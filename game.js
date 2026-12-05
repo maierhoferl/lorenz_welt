@@ -458,7 +458,7 @@ function startGame(p, key, server) {
   P = p; KEY = key; pin = null; loadGame(server); folk.length = 0;
   const lk = getLook(p.id); // Aussehen: neuere Fassung gewinnt (Gerät oder Spielstand in der Cloud)
   if ((G.look?.t || 0) > (lk.t || 0)) store.set('lw_look_' + p.id, G.look); else G.look = lk; AU.init(); show('game'); resize();
-  shopDismiss = false; near = null; lastNear = null;
+  shopDismiss = false; near = null; lastNear = null; explore = null; $('#bexplore').classList.remove('on');
   pt = playTime(); if (pt.s >= (pt.lim || LIMIT)) timeUp();
   hud(); toast('ontouchstart' in window ? $t`Willkommen, ${P.name}! Lauf mit den Pfeiltasten oder wisch über den Bildschirm.` : $t`Willkommen, ${P.name}! Lauf mit den Pfeiltasten (oder WASD).`);
 }
@@ -485,6 +485,7 @@ $('#tuexit').onclick = () => $('#bexit').click();
 $('#bexit').onclick = () => { save(true); G = null; KEY = null; closeModals(); renderSelect(); };
 $('#bsound').onclick = e => { e.currentTarget.textContent = AU.toggle() ? '🔊' : '🔇'; };
 $('#bplan').onclick = () => openPlan();
+$('#bexplore').onclick = () => { explore = explore ? null : { x: G.px, y: G.py }; $('#bexplore').classList.toggle('on', !!explore); toast(explore ? $t`🔭 Erkundungs-Modus: Verschieb die Karte mit Pfeiltasten oder Ziehen. Nochmal 🔭 = zurück.` : $t`🧑‍🌾 Zurück bei dir.`); };
 $('#bmusic').onclick = e => { AU.init(); e.currentTarget.style.opacity = AU.music() ? 1 : 0.5; };
 $('#bzin').onclick = () => setZoom(1.25);
 $('#bzout').onclick = () => setZoom(0.8);
@@ -505,7 +506,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-let joy = null;
+let joy = null, explore = null; // explore: freie Kamera {x,y}, die Figur bleibt stehen
 // Zwei Finger = Pinch-Zoom, ein Finger = Joystick
 const touches = new Map(); let pinch = 0;
 const spread = () => { const [a, b] = touches.values(); return dist(a.x, a.y, b.x, b.y) || 1; };
@@ -517,7 +518,7 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointermove', e => {
   if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch && touches.size === 2) { const s = spread(); setZoom(s / pinch); pinch = s; }
-  else if (joy && e.pointerId === joy.id) { joy.x = e.clientX; joy.y = e.clientY; }
+  else if (joy && e.pointerId === joy.id) { if (explore) { explore.x -= (e.clientX - joy.x) / ZOOM; explore.y -= (e.clientY - joy.y) / ZOOM; } joy.x = e.clientX; joy.y = e.clientY; } // Erkunden: Karte ziehen
 });
 const joyEnd = e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = 0; if (joy && e.pointerId === joy.id) joy = null; };
 cv.addEventListener('pointerup', joyEnd); cv.addEventListener('pointercancel', joyEnd);
@@ -534,8 +535,10 @@ function update(dt) {
   // Bewegung
   let mx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0);
   let my = (keys.arrowdown || keys.s ? 1 : 0) - (keys.arrowup || keys.w ? 1 : 0);
-  if (joy) { const dx = joy.x - joy.x0, dy = joy.y - joy.y0, l = Math.hypot(dx, dy); if (l > 8) { mx = dx / Math.max(l, 50); my = dy / Math.max(l, 50); } }
-  const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
+  if (joy && !explore) { const dx = joy.x - joy.x0, dy = joy.y - joy.y0, l = Math.hypot(dx, dy); if (l > 8) { mx = dx / Math.max(l, 50); my = dy / Math.max(l, 50); } }
+  const ml0 = Math.hypot(mx, my); if (ml0 > 1) { mx /= ml0; my /= ml0; }
+  if (explore) { const v = 900 / ZOOM * dt; explore.x = clamp(explore.x + mx * v, 0, WORLD.w * T); explore.y = clamp(explore.y + my * v, -ALPS * T, WORLD.h * T); mx = my = 0; } // Erkunden: Tasten schieben die Kamera, nicht die Figur
+  const ml = Math.hypot(mx, my);
   const sp = 4.6 * T * (1 + G.stage * 0.06);
   const ox = G.px, oy = G.py, solid = (x, y) => inLake(x, y) || inMts(x, y) && !inMts(ox, oy); // wer (alter Spielstand) im Berg steht, darf hinaus
   G.px = clamp(G.px + mx * sp * dt, T, (WORLD.w - 1) * T);
@@ -1401,8 +1404,8 @@ function openPlan(tipsOnly) { // tipsOnly: nur die Tipp-Liste neu (1×/s), Rest 
   // Tipps: alles, was gerade Geld kostet oder bringen würde – bewertet als ≈ Fr. in den nächsten M Minuten
   const tips = [], M = 5, eur = it => ITEMS[it].price, perMin = d => d.n / d.time * 60, nm = it => `${ITEMS[it].icon} ${ITEMS[it].name}`;
   const tip = (v, html, go) => tips.push({ v: Math.max(1, Math.round(v)), html, go, kind: html.split(' ')[0] }); // ponytail: Art = Emoji vorne, steht auch in jeder Übersetzung // go: Klick springt dorthin, wo man es tut
-  const toAt = t => () => { const p = pos(t); G.px = p.x; G.py = p.y + T * 0.5; harvest = null; }; // ponytail: Figur hinbeamen statt hinlaufen
-  const toShop = (tab, k) => () => { shopTab = tab; if (k && tab === 1) shopCat = catOf(k); openShop(); };
+  const toAt = t => () => { const p = pos(t); G.px = p.x; G.py = p.y + T * 0.5; harvest = null; explore = null; }; // ponytail: Figur hinbeamen statt hinlaufen
+  const toShop = (tab, k) => () => { toAt(fixedE('laden'))(); shopDismiss = false; shopTab = tab; if (k && tab === 1) shopCat = catOf(k); openShop(); };
   const toBuy = k => toShop(THINGS[k].kind === 'grow' ? 0 : 1, k), toSell = toAt(fixedE('haendler'));
   const unitVal = f => eur(THINGS[f].item) * THINGS[f].n / Object.values(THINGS[f].in).reduce((a, b) => a + b); // Wert je Zutat nach Verarbeitung
   const ready = f => Object.keys(THINGS[f].in).every(i => sup[i] > 0); // nur vorschlagen, wenn ALLE Zutaten schon hergestellt werden
@@ -4847,7 +4850,7 @@ function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   calcZoom();
   const vw = W / ZOOM, vh = H / ZOOM, cam = (p, v, w) => v >= w ? (w - v) / 2 : clamp(p - v / 2, 0, w - v); // kleiner als Bildschirm: mittig
-  const camX = cam(G.px, vw, WORLD.w * T), camY = cam(G.py - 30 + ALPS * T, vh, (WORLD.h + ALPS) * T) - ALPS * T; // oben: Alpen-Kulisse
+  const fx = explore?.x ?? G.px, fy = explore?.y ?? G.py, camX = cam(fx, vw, WORLD.w * T), camY = cam(fy - 30 + ALPS * T, vh, (WORLD.h + ALPS) * T) - ALPS * T; // oben: Alpen-Kulisse
   ctx.fillStyle = '#3f6e2a'; ctx.fillRect(0, 0, W, H);
   // nur zeichnen, was (fast) im Bild ist; y = Fusspunkt, Gebäude ragen bis ~250 px nach oben
   const vis = (x, y) => x > camX - 200 && x < camX + vw + 200 && y > camY - 60 && y < camY + vh + 260;
@@ -4955,7 +4958,7 @@ function render() {
   // Bildschirm-Joystick
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   vignette();
-  if (joy) {
+  if (joy && !explore) {
     const dx = joy.x - joy.x0, dy = joy.y - joy.y0, l = Math.hypot(dx, dy), k = l > 50 ? 50 / l : 1;
     ellipse(joy.x0, joy.y0, 55, 55, 'rgba(255,255,255,.18)');
     ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(joy.x0, joy.y0, 55, 0, 7); ctx.stroke();
@@ -4968,7 +4971,7 @@ function loop(t) {
   if (!G || $('#game').hidden) { loopOn = false; AU.pause(); return; } // ausserhalb des Spiels steht alles still, show('game') startet neu
   requestAnimationFrame(loop);
   // Akku: 30 fps beim Spielen, 10 hinter offenem Laden/Cockpit, 15 nach 10 s ohne Eingabe. -4 ms Toleranz fürs Frame-Raster
-  const fps = !$('#shop').hidden || !$('#plan').hidden || !$('#info').hidden ? 10 : moving || joy || t - lastInput < 10000 ? 30 : 15;
+  const fps = !$('#shop').hidden || !$('#plan').hidden || !$('#info').hidden ? 10 : moving || joy || explore || t - lastInput < 10000 ? 30 : 15;
   if (t - last < 1000 / fps - 4) return;
   let el = Math.min(0.25, (t - last) / 1000 || 0); last = t;
   while (el > 0) { const dt = Math.min(0.05, el); el -= dt; update(dt); tickTime(dt); } // Teilschritte: tiefe fps verlangsamen das Spiel nicht

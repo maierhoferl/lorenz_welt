@@ -77,7 +77,7 @@ var TR = {
     'Code vergessen?': 'Code oublié ?', 'Code vergessen? Löse alle Rechnungen!': 'Code oublié ? Résous tous les calculs !', 'Prüfen': 'Vérifier',
     "Genug gespielt für heute! Morgen geht's weiter.": 'Assez joué pour aujourd’hui ! On continue demain.',
     'Eltern-Code': 'Code des parents', 'Code': 'Code', 'Weiterspielen': 'Continuer à jouer', 'Spieler wechseln': 'Changer de joueur', 'Minuten bis zur nächsten Sperre': 'Minutes avant le prochain blocage',
-    'Rauszoomen (−)': 'Dézoomer (−)', 'Reinzoomen (+)': 'Zoomer (+)', 'Produktions-Plan': 'Plan de production', 'Musik an/aus': 'Musique on/off', 'Ton an/aus': 'Son on/off',
+    'Erkunden': 'Explorer', '🔭 Erkundungs-Modus: Verschieb die Karte mit Pfeiltasten oder Ziehen. Nochmal 🔭 = zurück.': '🔭 Mode exploration : déplace la carte avec les flèches ou en glissant. Encore 🔭 = retour.', '🧑‍🌾 Zurück bei dir.': '🧑‍🌾 De retour chez toi.', 'Rauszoomen (−)': 'Dézoomer (−)', 'Reinzoomen (+)': 'Zoomer (+)', 'Produktions-Plan': 'Plan de production', 'Musik an/aus': 'Musique on/off', 'Ton an/aus': 'Son on/off',
 
     '🔒 {} Jahre': '🔒 {} ans', '✨ neu': '✨ nouveau', 'Neuer Spieler': 'Nouveau joueur',
     'Wer spielt?': 'Qui joue ?', 'Wer spielt? (offline – Spielstand nur auf diesem Gerät)': 'Qui joue ? (hors ligne – partie seulement sur cet appareil)',

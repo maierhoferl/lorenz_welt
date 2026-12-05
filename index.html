@@ -83,6 +83,7 @@
   #bag::-webkit-scrollbar { display:none; }
   @media (max-width:600px) { #hud { gap:6px; } .chip { font-size:14px; padding:4px 10px; } #btns button { width:40px; height:40px; font-size:19px; } }
   #btns { margin-left:auto; display:flex; gap:6px; pointer-events:auto; }
+  #btns button.on { background:var(--green); }
   #btns button { border:0; width:46px; height:46px; border-radius:14px; background:rgba(251,244,228,.94); box-shadow:0 3px 0 rgba(120,80,40,.5); font-size:22px; }
   #prox { position:fixed; left:50%; transform:translateX(-50%); bottom:max(14px, env(safe-area-inset-bottom)); max-width:min(560px, 94vw);
     background:rgba(251,244,228,.96); border-radius:18px; padding:10px 14px; box-shadow:0 4px 0 rgba(120,80,40,.5); display:flex; gap:10px; align-items:center; font-size:15px; }
@@ -255,6 +256,7 @@
       <button id="bzout" title="Rauszoomen (−)">➖</button>
       <button id="bzin" title="Reinzoomen (+)">➕</button>
       <button id="bplan" title="Analyse-Cockpit">📊</button>
+      <button id="bexplore" title="Erkunden">🔭</button>
       <button id="bmusic" title="Musik an/aus" style="opacity:.5">🎵</button>
       <button id="bsound" title="Ton an/aus">🔊</button>
       <button id="bexit" title="Spieler wechseln">🚪</button>

@@ -77,7 +77,7 @@ var TR = {
     'Code vergessen?': 'Codice dimenticato?', 'Code vergessen? Löse alle Rechnungen!': 'Codice dimenticato? Risolvi tutti i calcoli!', 'Prüfen': 'Controlla',
     "Genug gespielt für heute! Morgen geht's weiter.": 'Basta giocare per oggi! Si continua domani.',
     'Eltern-Code': 'Codice dei genitori', 'Code': 'Codice', 'Weiterspielen': 'Continua a giocare', 'Spieler wechseln': 'Cambia giocatore', 'Minuten bis zur nächsten Sperre': 'Minuti fino al prossimo blocco',
-    'Rauszoomen (−)': 'Rimpicciolisci (−)', 'Reinzoomen (+)': 'Ingrandisci (+)', 'Produktions-Plan': 'Piano di produzione', 'Musik an/aus': 'Musica sì/no', 'Ton an/aus': 'Suono sì/no',
+    'Erkunden': 'Esplora', '🔭 Erkundungs-Modus: Verschieb die Karte mit Pfeiltasten oder Ziehen. Nochmal 🔭 = zurück.': '🔭 Modalità esplorazione: sposta la mappa con le frecce o trascinando. Ancora 🔭 = ritorno.', '🧑‍🌾 Zurück bei dir.': '🧑‍🌾 Di nuovo da te.', 'Rauszoomen (−)': 'Rimpicciolisci (−)', 'Reinzoomen (+)': 'Ingrandisci (+)', 'Produktions-Plan': 'Piano di produzione', 'Musik an/aus': 'Musica sì/no', 'Ton an/aus': 'Suono sì/no',
 
     '🔒 {} Jahre': '🔒 {} anni', '✨ neu': '✨ nuovo', 'Neuer Spieler': 'Nuovo giocatore',
     'Wer spielt?': 'Chi gioca?', 'Wer spielt? (offline – Spielstand nur auf diesem Gerät)': 'Chi gioca? (offline – partita solo su questo apparecchio)',
