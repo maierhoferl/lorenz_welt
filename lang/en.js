@@ -484,7 +484,7 @@ var TR = {
 
 // Business centres in the south-east (land levels 105–200)
 Object.assign(TR.ui, {
-  "Neues Geschäftszentrum im Südosten: {}!": "New business centre in the south-east: {}!",
+  "Neues Geschäftszentrum in der Region {}: {}!": "New business centre in the {} region: {}!",
   "{} wächst!": "{} is growing!",
 });
 Object.assign(TR.areas, { industrie: 'Industrial quarter', uhrental: 'Watch Valley', bankenplatz: 'Banking square', pharma: 'Pharma campus', technopark: 'Innovation park', kicampus: 'AI campus' });
@@ -707,3 +707,4 @@ Object.assign(TR.tools, {
     ["Automated terminal", "Computers know where every container is and where it has to go. Cranes and vehicles drive with no driver at all. LOADS AUTOMATICALLY!"],
   ]],
 });
+TR.regions = { jura: 'Jura Arc', zuerich: 'Zurich', basel: 'Basel', alpen: 'Grisons', genf: 'Geneva–Lausanne', bern: 'Bern' };

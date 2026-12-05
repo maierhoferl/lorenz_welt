@@ -1113,6 +1113,16 @@ const AREAS = {
   wetter:      { name: 'Wetter-Station',    icon: '🌦️', hub: 1, from: 330, cols: 5, dx: 3.4, dy: 4.2, base: 6, per: 2, max: 30, ground: '#c4d8c0' },
   hafen:       { name: 'Rheinhafen',        icon: '⚓', hub: 1, from: 350, cols: 5, dx: 3.4, dy: 4.2, base: 6, per: 2, max: 30, ground: '#a8b4bc' },
 };
+// Stadtviertel unter den Bändern: die Geschäftszentren stehen nach Schweizer Regionen gruppiert, je Region eine Reihe an
+// einer eigenen geraden Querstrasse (game.js → cityPlan). Reihenfolge = wann die Region aufgeht, so rücken neue Regionen unten an.
+const REGIONS = [
+  { k: 'jura',    name: 'Jurabogen',     icon: '⌚', hubs: ['industrie', 'uhrental'] },
+  { k: 'zuerich', name: 'Zürich',        icon: '🏦', hubs: ['bankenplatz', 'technopark', 'kicampus'] },
+  { k: 'basel',   name: 'Basel',         icon: '💊', hubs: ['pharma', 'hafen'] },
+  { k: 'alpen',   name: 'Graubünden',    icon: '🏔️', hubs: ['skiort'] },
+  { k: 'genf',    name: 'Genf–Lausanne', icon: '⚛️', hubs: ['raumfahrt', 'forschung', 'wetter'] },
+  { k: 'bern',    name: 'Bern',          icon: '🐻', hubs: ['kreislauf', 'festplatz', 'bahnzentrum'] },
+];
 // Bauernhof wird ausgebaut: ab diesen Land-Stufen kommt je ein Stück dazu
 const HOF_LV = [2, 5, 10, 15, 20];
 const SHOP_LV = [30, 40, 50, 60]; // danach wachsen Laden und Händler weiter in die Höhe

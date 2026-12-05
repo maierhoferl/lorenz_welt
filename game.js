@@ -334,11 +334,39 @@ function fitWorld() { // Welt = Hof-Bereich + alle offenen Bänder; Weide-Zaun w
   const on = bandSegs();
   PASTURE.w = Math.max(10, areaEnd('weide') - PASTURE.x + 1.6);
   WORLD.w = Math.max(48, ...on.map(s => Math.ceil(segEnd(s) + 3)));
-  const bh = s => Math.max(s.a.y + (segRows(s) - 1) * s.a.dy + 1.4, ...(s.a.lane || []).map(l => l + 0.9));
-  const hubs = Object.keys(AREAS).filter(k => AREAS[k].hub && areaOn(AREAS[k])), hh = Math.max(0, ...hubs.map(k => hubH(AREAS[k]))); // Geschäftsviertel: eigener Streifen unter den Bändern, da wächst kein Band hinein
-  const nHub = hubs.reduce((n, k) => n + segs(k).length, 0), perRow = Math.max(1, Math.floor((WORLD.w - ROAD_X - 2) / 18.8)); // ponytail: Reihe voll → nächste Reihe; Neustadt-Häuser drängen sich dazwischen, sonst fehlen sie (townOn)
-  WORLD.h = Math.max(...on.map(bh), nHub ? Math.max(...on.filter(s => s.a.x > ROAD_X).map(bh)) + Math.ceil(nHub / perRow) * (hh + 1.5) + 0.5 : 0); // voll → nächste Reihe darunter
+  const c = cityPlan(); // Stadtviertel unter den Bändern
+  WORLD.h = Math.max(...on.map(bandBot), c.rows.length ? c.rows.at(-1).y + 1.5 : 0);
 }
+const bandBot = s => Math.max(s.a.y + (segRows(s) - 1) * s.a.dy + 1.4, ...(s.a.lane || []).map(l => l + 0.9));
+// Stadtviertel: je Region (REGIONS) eine Reihe Geschäftszentren, darunter ihre gerade Querstrasse ab der Hauptstrasse.
+// Es beginnt gleich unter Spalte 1 (zwischen Haupt- und Oststrasse, nah beim Händler); östlich der Oststrasse erst unter
+// Spalte 2 (eastTop). Haupt- und Oststrasse laufen durchs Viertel weiter nach Süden. Zufahrten führen immer gerade auf die
+// eigene Querstrasse. Hält eine Reihe nicht alle Zentren der Region, kommt eine zweite darunter.
+let cityMemo = null;
+function cityPlan() {
+  const key = [G.land, G.ext?.length, WORLD.w].join();
+  if (cityMemo?.g === G && cityMemo.key === key) return cityMemo.v;
+  const A = AREAS.industrie, w = A.cols * A.dx + 0.8, h = hubH(A), xs = []; // ponytail: alle Zentren gleich gross
+  for (let x = ROAD_X + 1.6; x + w < ROAD_X2 - 1.2; x += w + 1.2) xs.push(x + w / 2);
+  for (let x = ROAD_X2 + 1.6; x + w < WORLD.w - 0.6; x += w + 1.2) xs.push(x + w / 2);
+  const on = bandSegs().filter(s => s.a.x > ROAD_X), bot = f => Math.max(0, ...on.filter(f).map(bandBot)) + 1.2;
+  const top = bot(s => s.a.x < ROAD_X2), eastTop = Math.max(top, bot(s => s.a.x > ROAD_X2)), rows = [], spots = {};
+  let y = top;
+  for (const r of REGIONS) {
+    const keys = r.hubs.filter(k => areaOn(AREAS[k])).flatMap(k => segs(k).map(s => [s.j ? 1e4 + s.j : AREAS[k].from, s.key])).sort((a, b) => a[0] - b[0]).map(e => e[1]); // zweite Plätze hinten an
+    for (let i = 0; i < keys.length;) {
+      const cols = xs.filter(x => x < ROAD_X2 || y > eastTop), row = keys.slice(i, i + cols.length), sy = y + h;
+      row.forEach((k, j) => spots[k] = [cols[j], sy]);
+      rows.push({ r: i ? null : r, y: sy + 1.8, x1: cols[row.length - 1] + w / 2 + 1.2 }); // r: Ortsschild nur an der ersten Reihe
+      i += row.length; y = sy + 3;
+    }
+    if (keys.length) y += 1.5; // Luft zwischen den Regionen
+  }
+  cityMemo = { g: G, key, v: { top, eastTop, rows, spots, east: rows.some(r => r.x1 > ROAD_X2) } };
+  return cityMemo.v;
+}
+const inCity = p => { const c = cityPlan(); return p.y > c.top * T && (p.x < (ROAD_X2 - 1) * T || p.y > c.eastTop * T); }; // Pixel
+const longRow = p => cityPlan().rows.some(r => r.y * T === p.y && r.x1 > ROAD_X2); // Querstrasse kreuzt die Oststrasse
 // Wege: Hof-Wege, Hauptstrasse (Nord–Süd) und je Band eine Strasse bis ans Bandende
 // paths(): dazu die Zufahrten der Zweigstellen (werden automatisch gebaut); basePaths(): nur das feste Strassennetz
 const paths = () => basePaths().concat(branches().map(b => spur(b).pts.map(q => [q.x / T, q.y / T])));
@@ -347,8 +375,9 @@ function basePaths() { // Spalte 2: Querwege ab der Oststrasse, die oben über y
   const key = [G.land, G.ext?.length].join(); // hängt nur an Landstufe und Zusatzbändern; snap() ruft das sehr oft
   if (bpMemo?.g === G && bpMemo.key === key) return bpMemo.v;
   const L = bandSegs().flatMap(s => (s.a.lane || []).filter((_, j) => s.n > j).map(y => [y, segEnd(s) + 1.8, s.a.x > ROAD_X2 ? ROAD_X2 : ROAD_X])); // Dorf: Strasse erst, wenn ihre Reihe Plätze hat
-  const end = x0 => Math.max(...L.filter(l => l[2] === x0).map(l => l[0])), east = L.some(l => l[2] === ROAD_X2) ? [[[ROAD_X, 10.2], [ROAD_X2, 10.2], [ROAD_X2, end(ROAD_X2)]]] : [];
-  bpMemo = { g: G, key, v: PATHS.concat([[[ROAD_X, 10.2], [ROAD_X, end(ROAD_X)]]], east, L.map(([y, x, x0]) => [[x0, y], [x, y]])) };
+  const c = cityPlan(), cy = c.rows.length ? c.rows.at(-1).y : 0; // Haupt- und Oststrasse laufen bis zur letzten Querstrasse im Stadtviertel
+  const end = x0 => Math.max(cy, ...L.filter(l => l[2] === x0).map(l => l[0])), east = L.some(l => l[2] === ROAD_X2) || c.east ? [[[ROAD_X, 10.2], [ROAD_X2, 10.2], [ROAD_X2, end(ROAD_X2)]]] : [];
+  bpMemo = { g: G, key, v: PATHS.concat([[[ROAD_X, 10.2], [ROAD_X, end(ROAD_X)]]], east, L.map(([y, x, x0]) => [[x0, y], [x, y]]), c.rows.map(r => [[ROAD_X, r.y], [r.x1, r.y]])) };
   return bpMemo.v;
 }
 function freeSlot(area) {
@@ -597,9 +626,11 @@ function transfers() {
 const wet = (a, b) => { for (let s = 0; s <= 1; s += 0.05) if (inLake(a.x + (b.x - a.x) * s, a.y + (b.y - a.y) * s, 0.5)) return true; return false; };
 function snap(p) { // nächster Strassenpunkt (Pixel); main = auf der Hauptstrasse, sonst auf dem Querweg in Zeile y
   let best = null, bd = Infinity;
+  const cr = inCity(p) && cityPlan().rows.find(r => r.y * T >= p.y - 1); // Stadtviertel: nur die eigene Querstrasse darunter (nicht quer durch die Reihe)
   for (const pl of basePaths()) for (let j = 1; j < pl.length; j++) {
     const [ax, ay] = pl[j - 1], [bx, by] = pl[j], main = ax === bx;
     if (main && ax !== ROAD_X && ax !== ROAD_X2) continue; // Hof-Stummel
+    if (cr && (main || ay !== cr.y)) continue;
     const q = { x: clamp(p.x, Math.min(ax, bx) * T, Math.max(ax, bx) * T), y: clamp(p.y, Math.min(ay, by) * T, Math.max(ay, by) * T), main }, d = Math.hypot(q.x - p.x, q.y - p.y);
     if (d < bd && !wet(p, q)) { bd = d; best = q; }
   }
@@ -613,10 +644,12 @@ function road(a, b) { // Wegpunkte von a nach b: Zufahrt → Querweg → Hauptst
   const sa = pa ? pa.end : snap(a), sb = pb ? pb.end : snap(b), R = ROAD_X * T;
   if (!sa || !sb) return [b];
   const head = pa ? pa.pts.slice(1, -1) : [], tail = pb ? pb.pts.slice(1, -1).reverse() : [];
-  const R2 = ROAD_X2 * T, Y0 = 10.2 * T, c2 = p => p.x > R2 - 1; // c2: Spalte 2 (an der Oststrasse)
+  const R2 = ROAD_X2 * T, Y0 = 10.2 * T, c2 = p => p.x > R2 - 1 && !inCity(p); // c2: Spalte 2 (an der Oststrasse); Stadtviertel: Querstrassen ab der Hauptstrasse
   const up = p => c2(p) ? [p, { x: R2, y: p.y }, { x: R2, y: Y0 }, { x: R, y: Y0 }] : [p, { x: R, y: p.y }]; // bis auf die Hauptstrasse
+  const via = X => [sa, { x: X, y: sa.y }, { x: X, y: sb.y }, sb], e2 = p => c2(p) || inCity(p) && longRow(p); // e2: über die Oststrasse erreichbar
   const mid = !sa.main && !sb.main && sa.y === sb.y && (c2(sa) === c2(sb) || sa.y === Y0) ? [sa, sb] // gleicher Querweg?
-    : c2(sa) && c2(sb) ? [sa, { x: R2, y: sa.y }, { x: R2, y: sb.y }, sb] : [...up(sa), ...up(sb).reverse()];
+    : inCity(sa) && inCity(sb) ? via(longRow(sa) && longRow(sb) && Math.abs(sa.x - R2) + Math.abs(sb.x - R2) < Math.abs(sa.x - R) + Math.abs(sb.x - R) ? R2 : R) // im Viertel: näher gelegene Nord-Süd-Strasse
+    : e2(sa) && e2(sb) ? via(R2) : [...up(sa), ...up(sb).reverse()];
   return [...head, ...mid, ...tail, b];
 }
 // Zufahrt einer Zweigstelle: vom Parkplatz zur nächsten Strasse, nur gerade Stücke. Liegt die Strasse hinter dem Haus (Norden),
@@ -1036,7 +1069,7 @@ function landFeats(l) { // was kommt bei Land-Stufe l dazu? [{ic, t, d}]
   const f = [];
   for (const [k, a] of Object.entries(AREAS)) if (a.from === l) {
     const th = Object.values(THINGS).filter(t => t.land === l && !UNLOCKS.flat().some(u => THINGS[u] === t)), tl = Object.values(TOOLS).find(t => t.land === l);
-    f.push({ ic: a.icon || th.find(t => t.area === k)?.icon || '🎉', t: a.hub ? $t`Neues Geschäftszentrum im Südosten: ${a.name}!` : $t`Neues Gebiet im Süden: ${a.name}!`,
+    f.push({ ic: a.icon || th.find(t => t.area === k)?.icon || '🎉', t: a.hub ? $t`Neues Geschäftszentrum in der Region ${REGIONS.find(r => r.hubs.includes(k))?.name}: ${a.name}!` : $t`Neues Gebiet im Süden: ${a.name}!`,
       d: th.map(t => `${t.icon} ${t.name}`).concat(tl ? [`${tl.icon} ${tl.name}`] : []).join(' · ') });
   }
   if (!f.length) { // Stufe ohne neues Gebiet: neue Gebäude in einem Geschäftszentrum
@@ -1491,6 +1524,15 @@ function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x
 function label(x, y, text, size = 13) {
   ctx.font = `800 ${size}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(40,25,10,.75)';
   ctx.strokeText(text, x, y); ctx.fillStyle = '#fff'; ctx.fillText(text, x, y);
+}
+function citySign(x, y, text) { // blaue Ortstafel auf zwei Pfosten, Fuss bei x/y
+  ctx.font = '800 22px system-ui, sans-serif'; ctx.textAlign = 'center';
+  const w = ctx.measureText(text).width + 28, h = 40, t = y - 70;
+  ellipse(x + 6, y, w / 2, 7, 'rgba(0,0,0,.2)');
+  for (const px of [x - w / 3, x + w / 3]) { ctx.fillStyle = '#8a8f94'; ctx.fillRect(px - 2.5, t + h - 4, 5, y - t - h + 4); }
+  ctx.fillStyle = '#fff'; rrect(x - w / 2 - 3, t - 3, w + 6, h + 6, 6); ctx.fill();
+  ctx.fillStyle = '#1f5fa8'; rrect(x - w / 2, t, w, h, 4); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fillText(text, x, t + 28);
 }
 function house(x, y, w, h, wall, roof, rh = 30) {
   ellipse(x + 8, y, w / 2 + 12, 10, 'rgba(0,0,0,.22)');
@@ -2013,7 +2055,9 @@ function sightsOn() {
     if (s.town) Object.assign(s.town, { x, y });
     return true;
   };
-  const key = s => s.town ? 't' + s.lv : s.hub ? s.k : 'w' + s.k; // w: Sehenswürdigkeit am Weg (alte Plätze in der Ecke gelten nicht mehr)
+  const key = s => s.town ? 't' + s.lv : 'w' + s.k; // w: Sehenswürdigkeit am Weg (alte Plätze in der Ecke gelten nicht mehr)
+  const cp = cityPlan().spots;
+  for (const s of todo) if (s.hub) { [s.x, s.y] = cp[s.k]; list.push(s); busy.push([s.x - s.w / 2 - 0.5, s.x + s.w / 2 + 0.5, s.y - s.h - 0.3, s.y + 0.7]); s.done = 1; } // Stadtviertel: fester Platz
   for (const s of todo) s.old = spot[key(s)];
   for (const s of todo) if (Array.isArray(s.old) && put(s, +s.old[0], +s.old[1])) s.done = 1; // zuerst alle, die bleiben dürfen
   // Sehenswürdigkeit: freier Platz nahe einem Wegende, Strafe für Nachbarn unter 16 Kacheln → verteilt über die Bänder
@@ -2030,8 +2074,6 @@ function sightsOn() {
   }
   // ponytail: Rasterscan O(Höhe·Breite·Hindernisse) je Ding, läuft nur beim Landkauf – Freiflächen-Liste, falls es mal ruckelt
   for (const s of todo) if (!s.done) find: for (let y = Math.floor(WORLD.h - 0.5); y - s.h > 4; y--) for (let x = Math.floor(WORLD.w - 1 - s.w / 2); x - s.w / 2 > ROAD_X + 1; x--) if (put(s, x, y)) break find;
-  // ponytail: Geschäftszentrum ohne freien Platz steht notfalls ganz unten rechts, auch wenn es etwas überlappt – bei 200 Stufen ist dort immer Wiese
-  for (const s of todo) if (s.hub && !list.includes(s)) list.push(Object.assign(s, { x: WORLD.w - s.w / 2 - 1, y: WORLD.h - 0.8 }));
   sightMemo = { g: G, land: G.land, w: WORLD.w, e: G.ext?.length, list, busy, gen: (sightMemo?.gen || 0) + 1 };
   return list;
 }
@@ -2052,7 +2094,7 @@ function drawPanorama() {
   }
   // Wanderweg: vom nächsten Weg zu jeder Sehenswürdigkeit und jedem Geschäftszentrum, mit gelbem Wegweiser
   ctx.lineCap = ctx.lineJoin = 'round';
-  for (const s of list) if (!s.town) {
+  for (const s of list) if (!s.town && !s.hub) { // Zentren liegen an ihrer Querstrasse
     const [d, sx, sy] = nearPath(s.x, s.y + 0.9), [ex, ey] = [s.x * T, (s.y + 0.9) * T];
     if (d < 0.6) continue;
     for (const [w, c] of [[T * 0.6, '#b99a68'], [T * 0.42, '#dcc596']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(sx * T, sy * T); ctx.quadraticCurveTo((sx * T + ex) / 2 + 20, (sy * T + ey) / 2 - 20, ex, ey); ctx.stroke(); }
@@ -4880,6 +4922,7 @@ function render() {
   for (const t of FIXED_E) label(t.x, t.y + 18, t.name, 14);
   for (const b of branches()) if (vis(b.x, b.y)) label(b.x, b.y + (FIL[3] * (b.s || 1) + 0.1) * T, DECOS[b.type].name, 13);
   for (const s of sOn) s.hub ? label(s.x * T, s.y * T + 22, `${s.hub.icon} ${s.hub.name}`, 18) : label(s.x * T, s.y * T + 18, `${G.pass[s.k] ? '✅' : '📸'} ${SIGHTS[s.k].name}`, 14);
+  for (const r of cityPlan().rows) if (r.r && vis((ROAD_X - 5) * T, r.y * T)) citySign((ROAD_X - 5) * T, r.y * T, `${r.r.icon} ${r.r.name}`); // Ortstafel je Region
   for (const t of G.things) {
     const p = pos(t); if (!vis(p.x, p.y)) continue;
     const d = THINGS[t.type], top = topOf(t);
