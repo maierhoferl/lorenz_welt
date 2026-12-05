@@ -645,11 +645,16 @@ function road(a, b) { // Wegpunkte von a nach b: Zufahrt → Querweg → Hauptst
   if (ba && ba === bb) return [b];
   const A = ba ? spur(ba) : [{ pts: [], end: snap(a) }], B = bb ? spur(bb) : [{ pts: [], end: snap(b) }];
   let best = null, bd = Infinity;
+  const take = w => { const d = w.reduce((s, q) => (s.d += Math.hypot(q.x - s.p.x, q.y - s.p.y), s.p = q, s), { d: 0, p: a }).d; if (d < bd) { bd = d; best = w; } };
   for (const pa of A) for (const pb of B) {
     if (!pa.end || !pb.end) continue;
-    const w = [...pa.pts.slice(1, -1), ...roadMid(pa.end, pb.end), ...pb.pts.slice(1, -1).reverse(), b];
-    const d = w.reduce((s, q) => (s.d += Math.hypot(q.x - s.p.x, q.y - s.p.y), s.p = q, s), { d: 0, p: a }).d;
-    if (d < bd) { bd = d; best = w; }
+    const head = pa.pts.slice(1, -1), tail = [...pb.pts.slice(1, -1).reverse(), b];
+    take([...head, ...roadMid(pa.end, pb.end), ...tail]);
+    // Kreuzung: durch eine andere Zweigstelle hindurch (rein über eine Zufahrt, raus über eine andere)
+    // ponytail: alle Zufahrtspaare aller Zweigstellen, O(Zweigstellen × Zufahrten²) roadMid() je Aufruf (Umwege per Luftlinie-Untergrenze übersprungen) – Graph mit Dijkstra, falls das spürbar wird
+    const mh = (p, q) => Math.abs(p.x - q.x) + Math.abs(p.y - q.y); // Untergrenze: Wege sind achsenparallel
+    for (const o of branches()) if (o !== ba && o !== bb && mh(a, o) + mh(o, b) < bd) { const Z = spur(o); for (const z1 of Z) for (const z2 of Z) if (z1 !== z2)
+      take([...head, ...roadMid(pa.end, z1.end), ...z1.pts.slice(0, -1).reverse(), ...z2.pts.slice(1), ...roadMid(z2.end, pb.end).slice(1), ...tail]); }
   }
   return best || [b];
 }
@@ -665,7 +670,7 @@ function roadMid(sa, sb) { // Strassenstück zwischen zwei Strassenpunkten (wie 
 // zur Kreuzung und die Wagen fahren von jeder Seite direkt an. Nur gerade Stücke; liegt die Strasse hinter dem Haus (Norden),
 // führt die Zufahrt seitlich am Haus vorbei. Je Zufahrt pts in Pixeln (Parkplatz → Strasse), end = Strassenpunkt wie snap()
 // ponytail: Zufahrten weichen nur dem eigenen Haus aus, nicht fremden Häusern
-const SPUR_D = 6, spurMemo = new WeakMap();
+const SPUR_D = 6, SPUR_X = 16, spurMemo = new WeakMap();
 function spur(b) {
   const key = [b.x, b.y, b.s, G.land, G.ext?.length].join(); let m = spurMemo.get(b);
   if (m?.key === key) return m.v;
@@ -675,12 +680,18 @@ function spur(b) {
     if (main && ax !== ROAD_X && ax !== ROAD_X2) continue; // Hof-Stummel
     const q = { x: clamp(lot.x, x0, x1), y: clamp(lot.y, Math.min(ay, by) * T, Math.max(ay, by) * T), main }, d = Math.hypot(q.x - lot.x, q.y - lot.y);
     if (main && ax === ROAD_X2 && inCity(q)) continue; // im Viertel fährt man über die Querstrassen
+    if (!main && (q.x === ROAD_X * T || q.x === ROAD_X2 * T) && q.x !== lot.x) continue; // Querweg-Anfang = Punkt auf der Nord–Süd-Strasse: die hat ihre eigene Zufahrt
+    // Verbindungsstrasse: steht die Zweigstelle östlich hinter dem Ende eines Querwegs (bis SPUR_X Kacheln), führt sie ihn bis zu sich weiter –
+    // nur über freies Land: keine Nord–Süd-Strasse dazwischen und kein anderer Querweg (= Band) unter dem senkrechten Stück
+    const ext = !main && lot.x > x1 && lot.x - x1 < SPUR_X * T && Math.abs(q.y - lot.y) < SPUR_X * T
+      && ![ROAD_X, ROAD_X2].some(x => x * T > x1 && x * T < lot.x)
+      && !basePaths().some(o => o.some(([cx, cy], i) => i && cy === o[i - 1][1] && cy * T > Math.min(q.y, lot.y) && cy * T < Math.max(q.y, lot.y) && lot.x >= Math.min(cx, o[i - 1][0]) * T - T && lot.x <= Math.max(cx, o[i - 1][0]) * T + T));
     const k = main ? 'v' + ax : 'h' + ay;
-    if (!(near.get(k)?.d <= d)) near.set(k, { q, d, x0, x1 });
+    if (!(near.get(k)?.d <= d)) near.set(k, { q, d: ext ? Math.min(d, SPUR_D * T) : d, x0, x1, ext: ext && Math.sign(q.y - lot.y) });
   }
-  const v = [];
-  for (const { q, d, x0, x1 } of [...near.values()].sort((a, c) => a.d - c.d)) {
-    if (v.length && d > SPUR_D * T) break;
+  const v = [], dir = new Set(); // Verbindungsstrassen: nur zum nächsten Querweg nördlich und südlich
+  for (const { q, d, x0, x1, ext } of [...near.values()].sort((a, c) => a.d - c.d || Math.abs(a.q.y - lot.y) - Math.abs(c.q.y - lot.y))) {
+    if (v.length && d > SPUR_D * T || ext !== false && dir.has(ext)) continue;
     let pts;
     if (q.y >= lot.y) pts = [lot, { x: lot.x, y: q.y }, q]; // Strasse vorne oder seitlich: gerade hinaus
     else { // hinten: seitlich am Haus vorbei
@@ -690,7 +701,7 @@ function spur(b) {
     pts = pts.filter((p, i) => !i || Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y) > 1);
     const end = pts.at(-1);
     if (pts.some((p, i) => i && wet(pts[i - 1], p)) || v.some(o => Math.hypot(o.end.x - end.x, o.end.y - end.y) < T)) continue;
-    v.push({ pts, end });
+    v.push({ pts, end }); if (ext !== false) dir.add(ext);
   }
   spurMemo.set(b, { key, v }); return v;
 }
