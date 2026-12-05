@@ -369,7 +369,7 @@ const inCity = p => { const c = cityPlan(); return p.y > c.top * T && (p.x < (RO
 const longRow = p => cityPlan().rows.some(r => r.y * T === p.y && r.x1 > ROAD_X2); // Querstrasse kreuzt die Oststrasse
 // Wege: Hof-Wege, Hauptstrasse (Nord–Süd) und je Band eine Strasse bis ans Bandende
 // paths(): dazu die Zufahrten der Zweigstellen (werden automatisch gebaut); basePaths(): nur das feste Strassennetz
-const paths = () => basePaths().concat(branches().map(b => spur(b).pts.map(q => [q.x / T, q.y / T])));
+const paths = () => basePaths().concat(branches().flatMap(b => spur(b).map(z => z.pts.map(q => [q.x / T, q.y / T]))));
 let bpMemo = null;
 function basePaths() { // Spalte 2: Querwege ab der Oststrasse, die oben über y 10.2 an die Hauptstrasse anschliesst
   const key = [G.land, G.ext?.length].join(); // hängt nur an Landstufe und Zusatzbändern; snap() ruft das sehr oft
@@ -640,37 +640,59 @@ function snap(p) { // nächster Strassenpunkt (Pixel); main = auf der Hauptstras
   return best;
 }
 function road(a, b) { // Wegpunkte von a nach b: Zufahrt → Querweg → Hauptstrasse → Querweg → Zufahrt
-  // in einer Zweigstelle (Start oder Ziel): über ihre eigene Zufahrtsstrasse statt quer übers Land
+  // in einer Zweigstelle (Start oder Ziel): über die kürzeste ihrer Zufahrten statt quer übers Land
   const ba = branches().find(o => inFil(a.x, a.y, o, 0.1)), bb = branches().find(o => inFil(b.x, b.y, o, 0.1));
-  const pa = ba ? spur(ba) : null, pb = bb ? spur(bb) : null;
   if (ba && ba === bb) return [b];
-  const sa = pa ? pa.end : snap(a), sb = pb ? pb.end : snap(b), R = ROAD_X * T;
-  if (!sa || !sb) return [b];
-  const head = pa ? pa.pts.slice(1, -1) : [], tail = pb ? pb.pts.slice(1, -1).reverse() : [];
-  const R2 = ROAD_X2 * T, Y0 = 10.2 * T, c2 = p => p.x > R2 - 1 && !inCity(p); // c2: Spalte 2 (an der Oststrasse); Stadtviertel: Querstrassen ab der Hauptstrasse
+  const A = ba ? spur(ba) : [{ pts: [], end: snap(a) }], B = bb ? spur(bb) : [{ pts: [], end: snap(b) }];
+  let best = null, bd = Infinity;
+  for (const pa of A) for (const pb of B) {
+    if (!pa.end || !pb.end) continue;
+    const w = [...pa.pts.slice(1, -1), ...roadMid(pa.end, pb.end), ...pb.pts.slice(1, -1).reverse(), b];
+    const d = w.reduce((s, q) => (s.d += Math.hypot(q.x - s.p.x, q.y - s.p.y), s.p = q, s), { d: 0, p: a }).d;
+    if (d < bd) { bd = d; best = w; }
+  }
+  return best || [b];
+}
+function roadMid(sa, sb) { // Strassenstück zwischen zwei Strassenpunkten (wie snap())
+  const R = ROAD_X * T, R2 = ROAD_X2 * T, Y0 = 10.2 * T, c2 = p => p.x > R2 - 1 && !inCity(p); // c2: Spalte 2 (an der Oststrasse); Stadtviertel: Querstrassen ab der Hauptstrasse
   const up = p => c2(p) ? [p, { x: R2, y: p.y }, { x: R2, y: Y0 }, { x: R, y: Y0 }] : [p, { x: R, y: p.y }]; // bis auf die Hauptstrasse
   const via = X => [sa, { x: X, y: sa.y }, { x: X, y: sb.y }, sb], e2 = p => c2(p) || inCity(p) && longRow(p); // e2: über die Oststrasse erreichbar
-  const mid = !sa.main && !sb.main && sa.y === sb.y && (c2(sa) === c2(sb) || sa.y === Y0) ? [sa, sb] // gleicher Querweg?
+  return !sa.main && !sb.main && sa.y === sb.y && (c2(sa) === c2(sb) || sa.y === Y0) ? [sa, sb] // gleicher Querweg?
     : inCity(sa) && inCity(sb) ? via(longRow(sa) && longRow(sb) && Math.abs(sa.x - R2) + Math.abs(sb.x - R2) < Math.abs(sa.x - R) + Math.abs(sb.x - R) ? R2 : R) // im Viertel: näher gelegene Nord-Süd-Strasse
     : e2(sa) && e2(sb) ? via(R2) : [...up(sa), ...up(sb).reverse()];
-  return [...head, ...mid, ...tail, b];
 }
-// Zufahrt einer Zweigstelle: vom Parkplatz zur nächsten Strasse, nur gerade Stücke. Liegt die Strasse hinter dem Haus (Norden),
-// führt sie seitlich am Haus vorbei. pts in Pixeln (Parkplatz → Strasse), end = Strassenpunkt wie snap()
-const spurMemo = new WeakMap();
+// Zufahrten einer Zweigstelle: zu jeder Strasse in der Nähe (bis SPUR_D Kacheln) eine, mindestens zur nächsten – so wird sie
+// zur Kreuzung und die Wagen fahren von jeder Seite direkt an. Nur gerade Stücke; liegt die Strasse hinter dem Haus (Norden),
+// führt die Zufahrt seitlich am Haus vorbei. Je Zufahrt pts in Pixeln (Parkplatz → Strasse), end = Strassenpunkt wie snap()
+// ponytail: Zufahrten weichen nur dem eigenen Haus aus, nicht fremden Häusern
+const SPUR_D = 6, spurMemo = new WeakMap();
 function spur(b) {
   const key = [b.x, b.y, b.s, G.land, G.ext?.length].join(); let m = spurMemo.get(b);
-  if (m?.key === key) return m;
-  const sc = b.s || 1, lot = { x: b.x, y: b.y + FIL_PY * sc * T }, s0 = snap(lot);
-  let pts = [lot], end = s0;
-  if (s0 && s0.y >= lot.y) { end = snap({ x: b.x, y: s0.y }) || s0; pts.push({ x: b.x, y: end.y }); } // Strasse vorne: gerade hinaus
-  else if (s0) { // hinten: seitlich am Haus vorbei
-    const sx = b.x + ((s0.x < b.x ? FIL[0] : FIL[1]) * sc + (s0.x < b.x ? -0.7 : 0.7)) * T;
-    end = snap({ x: sx, y: s0.y }) || s0; pts.push({ x: sx, y: lot.y }, { x: sx, y: end.y });
+  if (m?.key === key) return m.v;
+  const sc = b.s || 1, lot = { x: b.x, y: b.y + FIL_PY * sc * T }, near = new Map();
+  for (const pl of basePaths()) for (let j = 1; j < pl.length; j++) { // je Strasse (Nord–Süd: x, Querweg: y) der nächste Punkt
+    const [ax, ay] = pl[j - 1], [bx, by] = pl[j], main = ax === bx, x0 = Math.min(ax, bx) * T, x1 = Math.max(ax, bx) * T;
+    if (main && ax !== ROAD_X && ax !== ROAD_X2) continue; // Hof-Stummel
+    const q = { x: clamp(lot.x, x0, x1), y: clamp(lot.y, Math.min(ay, by) * T, Math.max(ay, by) * T), main }, d = Math.hypot(q.x - lot.x, q.y - lot.y);
+    if (main && ax === ROAD_X2 && inCity(q)) continue; // im Viertel fährt man über die Querstrassen
+    const k = main ? 'v' + ax : 'h' + ay;
+    if (!(near.get(k)?.d <= d)) near.set(k, { q, d, x0, x1 });
   }
-  if (end) pts.push({ x: end.x, y: end.y });
-  pts = pts.filter((q, i) => !i || Math.hypot(q.x - pts[i - 1].x, q.y - pts[i - 1].y) > 1);
-  m = { key, pts, end }; spurMemo.set(b, m); return m;
+  const v = [];
+  for (const { q, d, x0, x1 } of [...near.values()].sort((a, c) => a.d - c.d)) {
+    if (v.length && d > SPUR_D * T) break;
+    let pts;
+    if (q.y >= lot.y) pts = [lot, { x: lot.x, y: q.y }, q]; // Strasse vorne oder seitlich: gerade hinaus
+    else { // hinten: seitlich am Haus vorbei
+      const sx = b.x + ((q.x < b.x ? FIL[0] : FIL[1]) * sc + (q.x < b.x ? -0.7 : 0.7)) * T;
+      pts = [lot, { x: sx, y: lot.y }, { x: sx, y: q.y }, q.main ? q : { x: clamp(sx, x0, x1), y: q.y, main: false }];
+    }
+    pts = pts.filter((p, i) => !i || Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y) > 1);
+    const end = pts.at(-1);
+    if (pts.some((p, i) => i && wet(pts[i - 1], p)) || v.some(o => Math.hypot(o.end.x - end.x, o.end.y - end.y) < T)) continue;
+    v.push({ pts, end });
+  }
+  spurMemo.set(b, { key, v }); return v;
 }
 const fld = t => THINGS[t.type].kind === 'grow' ? 'store' : 'out'; // Lagerfeld: Ernte vs. fertige Ware
 const truckCount = () => G.tools.spedition ? 1 + (G.lkw || 0) : 0;
