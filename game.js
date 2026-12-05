@@ -644,31 +644,23 @@ function snap(p) { // nächster Strassenpunkt (Pixel); main = auf der Hauptstras
   }
   return best;
 }
-function road(a, b) { // Wegpunkte von a nach b: Zufahrt → Querweg → Hauptstrasse → Querweg → Zufahrt
-  // in einer Zweigstelle (Start oder Ziel): über die kürzeste ihrer Zufahrten statt quer übers Land
+function road(a, b) { // Wegpunkte von a nach b: Zufahrt → kürzester Weg im Netz (inkl. Zufahrten aller Zweigstellen) → Zufahrt
+  // in einer Zweigstelle (Start oder Ziel): ab ihrem Parkplatz über ihre Zufahrten statt quer übers Land
   const ba = branches().find(o => inFil(a.x, a.y, o, 0.1)), bb = branches().find(o => inFil(b.x, b.y, o, 0.1));
   if (ba && ba === bb) return [b];
-  const A = ba ? spur(ba) : [{ pts: [], end: snap(a) }], B = bb ? spur(bb) : [{ pts: [], end: snap(b) }];
-  let best = null, bd = Infinity;
-  const take = w => { const d = w.reduce((s, q) => (s.d += Math.hypot(q.x - s.p.x, q.y - s.p.y), s.p = q, s), { d: 0, p: a }).d; if (d < bd) { bd = d; best = w; } };
-  for (const pa of A) for (const pb of B) {
-    if (!pa.end || !pb.end) continue;
-    const head = pa.pts.slice(1, -1), tail = [...pb.pts.slice(1, -1).reverse(), b];
-    take([...head, ...roadMid(pa.end, pb.end), ...tail]);
-    // Kreuzung: durch eine andere Zweigstelle hindurch (rein über eine Zufahrt, raus über eine andere)
-    // ponytail: alle Zufahrtspaare aller Zweigstellen, O(Zweigstellen × Zufahrten²) roadMid() je Aufruf (Umwege per Luftlinie-Untergrenze übersprungen) – Graph mit Dijkstra, falls das spürbar wird
-    const mh = (p, q) => Math.abs(p.x - q.x) + Math.abs(p.y - q.y); // Untergrenze: Wege sind achsenparallel
-    for (const o of branches()) if (o !== ba && o !== bb && mh(a, o) + mh(o, b) < bd) { const Z = spur(o); for (const z1 of Z) for (const z2 of Z) if (z1 !== z2)
-      take([...head, ...roadMid(pa.end, z1.end), ...z1.pts.slice(0, -1).reverse(), ...z2.pts.slice(1), ...roadMid(z2.end, pb.end).slice(1), ...tail]); }
-  }
-  return best || [b];
+  const lot = o => ({ x: o.x, y: o.y + FIL_PY * (o.s || 1) * T }), sa = ba ? lot(ba) : snap(a), sb = bb ? lot(bb) : snap(b);
+  if (!sa || !sb) return [b];
+  return [...roadMid(sa, sb).slice(ba ? 1 : 0, bb ? -1 : undefined), b]; // Parkplatz-Mitte selbst auslassen: der Wagen steht seitlich davon
 }
 // Strassenstück zwischen zwei Strassenpunkten (wie snap()): kürzester Weg im Strassennetz. Knoten = Enden und Kreuzungen aller
-// Strassen aus basePaths() (alle achsenparallel), Abstände aller Knotenpaare einmal je Netz (Floyd–Warshall)
+// Strassen aus paths() inkl. Zufahrten der Zweigstellen (alle achsenparallel) – so sind Zweigstellen Kreuzungen im Netz.
+// Abstände aller Knotenpaare einmal je Netz (Floyd–Warshall)
 // ponytail: O(Knoten³) je Netzänderung, bei ~200 Knoten ein paar ms beim Landkauf – Dijkstra je Anfrage, falls das Netz viel grösser wird
 let rgMemo = null;
 function roadGraph() {
-  const P = basePaths(); if (rgMemo?.p === P) return rgMemo;
+  const key = [basePaths(), ...branches().map(spur)]; // spur()/basePaths() sind gemerkt: gleiche Objekte = gleiches Netz
+  if (rgMemo?.key.length === key.length && rgMemo.key.every((k, i) => k === key[i])) return rgMemo;
+  const P = paths();
   const S = P.flatMap(p => p.slice(1).map((q, j) => ({ x0: Math.min(p[j][0], q[0]) * T, x1: Math.max(p[j][0], q[0]) * T, y0: Math.min(p[j][1], q[1]) * T, y1: Math.max(p[j][1], q[1]) * T })));
   const on = (s, x, y) => x > s.x0 - 0.5 && x < s.x1 + 0.5 && y > s.y0 - 0.5 && y < s.y1 + 0.5;
   const N = [], id = new Map(), add = (x, y) => { const k = Math.round(x) + ',' + Math.round(y); if (!id.has(k)) { id.set(k, N.length); N.push({ x, y }); } };
@@ -682,7 +674,7 @@ function roadGraph() {
   for (let i = 0; i < n; i++) { D[i * n + i] = 0; nx[i * n + i] = i; }
   for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const ik = D[i * n + k]; if (ik === Infinity) continue;
     for (let j = 0; j < n; j++) if (ik + D[k * n + j] < D[i * n + j]) { D[i * n + j] = ik + D[k * n + j]; nx[i * n + j] = nx[i * n + k]; } }
-  return rgMemo = { p: P, S, N, n, D, nx, on };
+  return rgMemo = { key, S, N, n, D, nx, on };
 }
 function roadMid(sa, sb) {
   const { S, N, n, D, nx, on } = roadGraph(), d1 = (p, q) => Math.abs(p.x - q.x) + Math.abs(p.y - q.y);
@@ -711,7 +703,6 @@ function spur(b) {
     const [ax, ay] = pl[j - 1], [bx, by] = pl[j], main = ax === bx, x0 = Math.min(ax, bx) * T, x1 = Math.max(ax, bx) * T;
     if (main && ax !== ROAD_X && ax !== ROAD_X2) continue; // Hof-Stummel
     const q = { x: clamp(lot.x, x0, x1), y: clamp(lot.y, Math.min(ay, by) * T, Math.max(ay, by) * T), main }, d = Math.hypot(q.x - lot.x, q.y - lot.y);
-    if (main && ax === ROAD_X2 && inCity(q)) continue; // im Viertel fährt man über die Querstrassen
     if (!main && (q.x === ROAD_X * T || q.x === ROAD_X2 * T) && q.x !== lot.x) continue; // Querweg-Anfang = Punkt auf der Nord–Süd-Strasse: die hat ihre eigene Zufahrt
     // Verbindungsstrasse: steht die Zweigstelle östlich hinter dem Ende eines Querwegs (bis SPUR_X Kacheln), führt sie ihn bis zu sich weiter –
     // nur über freies Land: keine Nord–Süd-Strasse dazwischen und kein anderer Querweg (= Band) unter dem senkrechten Stück
