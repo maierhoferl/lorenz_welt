@@ -1295,6 +1295,7 @@ function openShop() {
   if (shopTab === 1) { // Gebäude: ein Reiter pro Rohstoff wie im Produktions-Plan, innerhalb nach Verarbeitungsstufe
     const cats = Object.keys(ITEMS).filter(c => L.some(it => it.cat === c));
     if (!cats.includes(shopCat)) shopCat = cats.includes(planCat) ? planCat : cats.find(c => L.some(it => it.cat === c && it.neu)) || cats[0];
+    head = head.replace(/<\/div>$/, `<button data-ketten style="margin-left:auto">${$t`🔗 Ketten`}</button></div>`); // direkt zur Kette dieses Rohstoffs im Cockpit
     head += catTabs(cats, shopCat, 'cat', c => L.some(it => it.cat === c && it.neu));
     L = L.filter(it => it.cat === shopCat).sort((a, b) => a.depth - b.depth || a.price - b.price);
   }
@@ -1318,6 +1319,7 @@ function openShop() {
   q.value = shopQ; q.oninput = () => { shopQ = q.value; body.scrollTop = 0; draw(); };
   el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { shopTab = +b.dataset.tab; openShop(); });
   el.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { shopCat = b.dataset.cat; openShop(); });
+  const kb = el.querySelector('[data-ketten]'); if (kb) kb.onclick = () => { el.hidden = true; shopDismiss = true; planView = 'ketten'; planCat = shopCat; openPlan(); };
   draw(); centerTab(el);
 }
 
