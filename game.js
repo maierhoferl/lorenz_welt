@@ -1309,8 +1309,9 @@ function openShop() {
     el.querySelectorAll('.tabs').forEach(t => t.hidden = !!w.length);
     body.innerHTML = R.length ? `<div class="cards">${R.map((it, i) => `<div class="card"><div class="ic">${it.icon}${it.neu ? `<span class="neu">${$t`Neu`}</span>` : ''}</div><b>${it.name}</b><small>${it.desc}</small>${it.note ? `<small>${it.note}</small>` : ''}
     <div class="more" hidden>${it.info}</div>
-    <div class="row">${it.price ? `<span class="price">${it.price} ${$t`Fr.`}</span>` : '<span class="price"></span>'}<button class="i" data-info="${i}">ℹ️</button>${it.buy ? `<button class="k" data-buy="${i}" data-price="${it.price}" ${it.can ? 'data-can' : ''} ${!it.can || G.money < it.price ? 'disabled' : ''}>${$t`Kaufen`}</button>` : ''}</div></div>`).join('')}</div>` : `<p class="nodata">${$t`Nichts gefunden 🤷`}</p>`;
+    <div class="row">${it.price ? `<span class="price">${it.price} ${$t`Fr.`}</span>` : '<span class="price"></span>'}<button class="i" data-info="${i}">ℹ️</button>${it.cat ? `<button class="i" data-kette="${i}" title="${$t`Zur Kette`}">🔗</button>` : ''}${it.buy ? `<button class="k" data-buy="${i}" data-price="${it.price}" ${it.can ? 'data-can' : ''} ${!it.can || G.money < it.price ? 'disabled' : ''}>${$t`Kaufen`}</button>` : ''}</div></div>`).join('')}</div>` : `<p class="nodata">${$t`Nichts gefunden 🤷`}</p>`;
     body.querySelectorAll('[data-info]').forEach(b => b.onclick = () => { const m = b.closest('.card').querySelector('.more'); m.hidden = !m.hidden; });
+    body.querySelectorAll('[data-kette]').forEach(b => b.onclick = () => { el.hidden = true; shopDismiss = true; planView = 'ketten'; planCat = R[+b.dataset.kette].cat; openPlan(); });
     body.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
       const it = R[+b.dataset.buy];
       if (G.money < it.price) { AU.sfx('no'); return; }
