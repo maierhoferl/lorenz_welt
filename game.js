@@ -3529,6 +3529,272 @@ DRAW.containerkran = (x, y, t) => { // Wasser, Containerbrücke hebt Container, 
   crateOf(t, x - 66, y + 4, '#2f6fc4');
 };
 Object.assign(HGT, { schotterwerk: 60, wetterwarte: 90, containerkran: 84 });
+// ===== Land 400–1850: Dorf-Gebäude für kurze Ketten =====
+const spin = t => t.working ? phase(t) : 0; // dreht nur, solange gearbeitet wird
+DRAW.pausenkiosk = (x, y, t) => { // Chips-Tüte und Pausenglocke auf dem Dach
+  stdHouse(x, y, t, '#f4efe2', '#d8a02a'); awning(x - 16, y - 34, 70, '#2f6fc4', '#fff', 7); const cx = x - 16, cy = y - 82;
+  ctx.fillStyle = '#d8232a'; rrect(cx - 30, cy - 34, 26, 34, 4); ctx.fill(); ctx.fillStyle = '#f2cf3b'; ctx.fillRect(cx - 26, cy - 22, 18, 9);
+  for (let i = 0; i < 3; i++) ellipse(cx - 24 + i * 7, cy - 36, 4, 2.6, '#f0c860');
+  ctx.fillStyle = '#7a5a3a'; ctx.fillRect(cx + 14, cy - 30, 4, 30); ctx.fillRect(cx + 4, cy - 34, 24, 4);
+  ctx.save(); ctx.translate(cx + 16, cy - 30); ctx.rotate(t.working ? Math.sin(time * 8) * 0.4 : 0);
+  ctx.fillStyle = '#e8b030'; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(6, 0); ctx.lineTo(8, 12); ctx.lineTo(-8, 12); ctx.fill(); ellipse(0, 13, 2, 2, '#7a5a1a'); ctx.restore();
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.fischbroetli = (x, y, t) => { // Riesen-Brötli mit Fisch, Räucher-Kamin dampft
+  stdHouse(x, y, t, '#eaf2f6', '#2a6a9a'); const cx = x - 16, cy = y - 86;
+  ellipse(cx, cy - 4, 30, 9, '#c8843a'); ctx.save(); ctx.translate(cx, cy - 12); ctx.rotate(t.working ? Math.sin(time * 3) * 0.05 : 0);
+  ellipse(0, 0, 24, 6, '#d8a050'); ctx.fillStyle = '#d8a050'; ctx.beginPath(); ctx.moveTo(22, 0); ctx.lineTo(32, -7); ctx.lineTo(32, 7); ctx.fill(); ellipse(-14, -2, 1.6, 1.6, '#222'); ctx.restore();
+  ellipse(cx - 4, cy - 24, 24, 7, '#d89a4a'); ellipse(cx - 10, cy - 27, 6, 2, 'rgba(255,255,255,.35)');
+  chimney(x + 22, y - 72, 22, t.working, '190,190,190');
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.braetlistelle = (x, y, t) => { // Waldhütte, Feuerstelle mit Steinring, Cervelat am Stecken
+  house(x - 28, y, 72, 46, '#a8784a', '#5a3a22', 20); door(x - 28, y, 16, 26, '#4a2e18'); win(x - 56, y - 36, 14, 12, t.working);
+  for (let i = 0; i < 4; i++) { ctx.fillStyle = '#8a5a32'; ctx.fillRect(x - 70 + i * 3, y - 18 + i * 4, 16, 4); } // Holzbeige
+  const fx = x + 36, fy = y - 4;
+  for (let i = 0; i < 8; i++) ellipse(fx + Math.cos(i * 0.785) * 18, fy + Math.sin(i * 0.785) * 6, 5, 3.5, i % 2 ? '#8a8a86' : '#a8a8a2');
+  line('#6a4020', 4, fx - 10, fy, fx + 10, fy - 4); line('#6a4020', 4, fx + 8, fy, fx - 8, fy - 4);
+  if (t.working) { flames(fx, fy, 3, 6); puffs(fx, fy - 14, true, '200,200,200', 0.6); }
+  line('#7a5a3a', 2, fx + 30, fy + 2, fx + 2, fy - 24);
+  ctx.save(); ctx.translate(fx + 6, fy - 22); ctx.rotate(-0.7); ellipse(0, 0, 10, 4, '#b0503a'); for (const s of [-1, 1]) { line('#e8b090', 1.5, s * 9, 0, s * 12, -3); line('#e8b090', 1.5, s * 9, 0, s * 12, 3); } ctx.restore();
+  sign(x - 28, y - 82, bname(t));
+};
+DRAW.glacesalon = (x, y, t) => { // Riesen-Coupe: Marroni-, Vanille- und Erdbeerkugel, Rahm und Waffel
+  stdHouse(x, y, t, '#fdf2f4', '#5ab8a0'); awning(x - 16, y - 34, 70, '#f2a0b8', '#fff', 7); const cx = x - 16, cy = y - 84;
+  ctx.fillStyle = 'rgba(220,235,245,.85)'; ctx.beginPath(); ctx.moveTo(cx - 20, cy - 24); ctx.lineTo(cx + 20, cy - 24); ctx.lineTo(cx + 6, cy - 6); ctx.lineTo(cx - 6, cy - 6); ctx.fill(); ctx.fillRect(cx - 2, cy - 6, 4, 6); ellipse(cx, cy, 10, 2.5, 'rgba(220,235,245,.85)');
+  const b = t.working ? Math.sin(time * 4) * 1.5 : 0;
+  ellipse(cx - 10, cy - 28 + b, 9, 8, '#8a5a32'); ellipse(cx + 10, cy - 28 - b, 9, 8, '#f6a6b8'); ellipse(cx, cy - 38, 9, 8, '#fbf0d0'); ellipse(cx, cy - 46, 8, 5, '#fff');
+  ctx.fillStyle = '#e0b060'; ctx.save(); ctx.translate(cx + 12, cy - 44); ctx.rotate(0.5); ctx.fillRect(-3, -10, 6, 20); ctx.restore(); ellipse(cx - 3, cy - 52, 3, 3, '#7a3f1e');
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.badikiosk = (x, y, t) => { // Sonnenschirm auf dem Dach, Planschbecken davor
+  stdHouse(x, y, t, '#eaf6fb', '#2a9ad6'); const cx = x - 16, cy = y - 82;
+  ctx.fillStyle = '#4ab0e0'; rrect(x + 36, y - 14, 44, 16, 6); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.6)'; for (let i = 0; i < 3; i++) ctx.fillRect(x + 40 + ((i * 13 + time * 10) % 34), y - 8 + i * 3, 6, 1.5);
+  if (t.working) { const k = (time * 0.9) % 1; ellipse(x + 58, y - 6 - Math.sin(k * Math.PI) * 18, 4, 4, '#f2cf3b'); }
+  line('#666', 2, cx, cy, cx, cy - 40);
+  for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#fff' : '#d8232a'; ctx.beginPath(); ctx.moveTo(cx, cy - 46); ctx.lineTo(cx - 32 + i * 8, cy - 32); ctx.lineTo(cx - 24 + i * 8, cy - 32); ctx.fill(); }
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.drogerie = (x, y, t) => { // grünes Kreuz leuchtet, Teetasse dampft
+  stdHouse(x, y, t, '#f2f7ee', '#3a8a5a'); const cx = x - 16, cy = y - 84, on = t.working && Math.sin(time * 4) > 0;
+  ctx.fillStyle = on ? '#4ae07a' : '#2f9a4e'; ctx.fillRect(cx - 32, cy - 34, 10, 30); ctx.fillRect(cx - 42, cy - 24, 30, 10);
+  ctx.fillStyle = '#fff'; rrect(cx + 4, cy - 20, 24, 18, 4); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx + 30, cy - 12, 6, -1.4, 1.4); ctx.stroke();
+  ellipse(cx + 16, cy - 19, 11, 3, '#c8a050'); ellipse(cx + 16, cy - 1, 16, 3, '#e8e8e8');
+  if (t.working) for (let i = 0; i < 3; i++) { const k = (time * 0.7 + i / 3) % 1; ellipse(cx + 10 + i * 6 + Math.sin(k * 8) * 3, cy - 26 - k * 24, 2.5, 3.5, `rgba(255,255,255,${0.8 - k * 0.8})`); }
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.raebechilbi = (x, y, t) => { // geschnitzte Riesen-Räbe auf dem Dach, Lichterkette mit Laternen
+  stdHouse(x, y, t, '#e8dcc4', '#5a3a5a'); const cx = x - 16, cy = y - 86, fl = 0.7 + Math.sin(time * 9 + t.id) * 0.15;
+  ellipse(cx, cy - 18, 22, 20, '#e8d8a8'); ctx.fillStyle = '#6a8a3a'; ctx.fillRect(cx - 2, cy - 44, 4, 8); ellipse(cx + 6, cy - 44, 7, 3, '#6a9a3a');
+  ctx.fillStyle = `rgba(255,${t.working ? 170 : 120},40,${t.working ? fl : 0.4})`;
+  for (const [a, b] of [[-9, -24], [9, -24], [0, -14], [-12, -12], [12, -12]]) { ctx.beginPath(); for (let i = 0; i < 5; i++) { const r = i % 2 ? 2 : 5, w = i * 1.257 - 1.57; i ? ctx.lineTo(cx + a + Math.cos(w) * r, cy + b + Math.sin(w) * r) : ctx.moveTo(cx + a + Math.cos(w) * r, cy + b + Math.sin(w) * r); } ctx.fill(); }
+  line('#333', 1, x - 70, y - 60, x + 40, y - 60);
+  for (let i = 0; i < 6; i++) { const lx = x - 62 + i * 18; ellipse(lx, y - 54, 4, 5, t.working ? `hsl(${30 + i * 8},90%,${55 + Math.sin(time * 7 + i) * 10}%)` : '#d8c8a0'); }
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.veloladen = (x, y, t) => { // Velo auf dem Dach, die Räder drehen
+  stdHouse(x, y, t, '#eef0f4', '#d8232a'); const cx = x - 16, cy = y - 90, a = spin(t) * 3;
+  for (const s of [-1, 1]) { ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx + s * 18, cy, 12, 0, 7); ctx.stroke(); for (let i = 0; i < 4; i++) line('#999', 1, cx + s * 18, cy, cx + s * 18 + Math.cos(a + i * 0.785) * 11, cy + Math.sin(a + i * 0.785) * 11); }
+  line('#d8232a', 3, cx - 18, cy, cx - 4, cy - 16, cx + 12, cy - 16, cx + 18, cy, cx, cy, cx - 4, cy - 16); line('#d8232a', 3, cx + 12, cy - 16, cx + 14, cy - 22);
+  line('#222', 3, cx - 9, cy - 20, cx + 1, cy - 20); line('#222', 2, cx + 10, cy - 22, cx + 18, cy - 24);
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.saucenkueche = (x, y, t) => { // Schüttelflasche: Essig unten, Öl oben – beim Schütteln wird es cremig
+  stdHouse(x, y, t, '#f6f4e8', '#7a9a3a'); const cx = x - 16, cy = y - 84;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(t.working ? Math.sin(time * 10) * 0.25 : 0);
+  ctx.fillStyle = 'rgba(220,235,245,.85)'; rrect(-10, -40, 20, 40, 5); ctx.fill(); ctx.fillStyle = '#d8232a'; ctx.fillRect(-6, -48, 12, 8);
+  if (t.working) { ctx.fillStyle = '#f2e8c0'; ctx.fillRect(-9, -36, 18, 35); } else { ctx.fillStyle = '#c8803a'; ctx.fillRect(-9, -18, 18, 17); ctx.fillStyle = '#e8d060'; ctx.fillRect(-9, -34, 18, 16); }
+  for (let i = 0; i < 4; i++) ellipse(-4 + (i * 5) % 10, -10 - i * 7, 1.6, 1.6, '#3a8a3a'); ctx.restore();
+  for (let i = 0; i < 3; i++) ellipse(cx + 22 + i * 6, cy - 4, 6, 3, '#5aa83a');
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.zmorgebuffet = (x, y, t) => { // Riesen-Zopf, Konfiglas und Ei im Becher
+  stdHouse(x, y, t, '#fdf6e4', '#c8843a'); const cx = x - 16, cy = y - 84;
+  for (let i = 0; i < 6; i++) { ctx.save(); ctx.translate(cx - 24 + i * 9, cy - 8 - (i % 2) * 4); ctx.rotate(i % 2 ? 0.5 : -0.5); ellipse(0, 0, 8, 6, i % 2 ? '#c8843a' : '#d89a4a'); ellipse(-2, -2, 3, 1.5, 'rgba(255,255,255,.35)'); ctx.restore(); }
+  ctx.fillStyle = 'rgba(220,235,245,.85)'; ctx.fillRect(cx + 26, cy - 22, 14, 18); ctx.fillStyle = '#c8102e'; ctx.fillRect(cx + 27, cy - 16, 12, 11); ctx.fillStyle = '#e8e0d0'; ctx.fillRect(cx + 25, cy - 25, 16, 4);
+  ctx.fillStyle = '#f2cf3b'; ctx.fillRect(cx + 46, cy - 10, 10, 8); ellipse(cx + 51, cy - 14 - (t.working ? Math.abs(Math.sin(time * 5)) * 2 : 0), 5, 7, '#fbf4e8');
+  chimney(x + 22, y - 72, 18, t.working);
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.skihuette = (x, y, t) => { // dunkles Holz-Chalet mit Schnee auf dem Dach, Ski stecken im Schnee
+  ellipse(x - 8, y + 2, 70, 10, '#f4f8fb');
+  house(x - 16, y, 96, 54, '#7a4a28', '#f4f8fb', 26); win(x - 50, y - 40, 16, 14, t.working); win(x + 2, y - 40, 16, 14, t.working); door(x - 22, y, 18, 28, '#4a2a14');
+  ctx.fillStyle = '#c8102e'; for (let i = 0; i < 5; i++) ellipse(x - 58 + i * 21, y - 22, 4, 3, '#d8232a');
+  chimney(x + 10, y - 80, 18, t.working, '230,230,230');
+  for (const [sx, c] of [[x + 44, '#d8232a'], [x + 50, '#d8232a'], [x + 60, '#2f6fc4'], [x + 66, '#2f6fc4']]) { ctx.fillStyle = c; rrect(sx - 2, y - 46, 4, 44, 2); ctx.fill(); }
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.chlausstube = (x, y, t) => { // Samichlaus mit Mitra und weissem Bart, Schneeflocken
+  stdHouse(x, y, t, '#fbf0e8', '#a8202a'); const cx = x - 16, cy = y - 82;
+  ellipse(cx, cy - 18, 11, 10, '#f2c8a8'); ellipse(cx, cy - 8, 14, 12, '#fafafa'); ellipse(cx - 4, cy - 20, 1.5, 1.5, '#222'); ellipse(cx + 4, cy - 20, 1.5, 1.5, '#222');
+  ctx.fillStyle = '#c8102e'; ctx.beginPath(); ctx.moveTo(cx - 12, cy - 26); ctx.lineTo(cx, cy - 52); ctx.lineTo(cx + 12, cy - 26); ctx.fill();
+  ctx.fillStyle = '#f2cf3b'; ctx.fillRect(cx - 1.5, cy - 46, 3, 14); ctx.fillRect(cx - 5, cy - 42, 10, 3); ctx.fillRect(cx - 12, cy - 28, 24, 3);
+  ctx.fillStyle = '#7a5a3a'; ellipse(cx + 28, cy - 10, 10, 10, '#6a4a2a'); ellipse(cx + 24, cy - 12, 3, 3, '#f2a01a'); ellipse(cx + 31, cy - 15, 3, 3, '#e8483b');
+  if (t.working) for (let i = 0; i < 6; i++) { const k = (time * 0.3 + i / 6) % 1; ellipse(x - 64 + i * 19 + Math.sin(k * 9 + i) * 4, y - 130 + k * 80, 2, 2, `rgba(255,255,255,${1 - k})`); }
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.hochzeitssaal = (x, y, t) => { // weisser Saal, Hochzeitstorte, Herzen steigen auf
+  stdHouse(x, y, t, '#fdfaf6', '#e8a0b8', '#c8a050'); const cx = x - 16, cy = y - 82;
+  for (const [w, h, dy] of [[40, 11, 0], [30, 10, 11], [20, 9, 21]]) { ctx.fillStyle = '#fffaf2'; ctx.fillRect(cx - w / 2, cy - dy - h, w, h); ellipse(cx, cy - dy - h, w / 2, 2, '#f6d0dc'); for (let i = 0; i < 3; i++) ellipse(cx - w / 3 + i * w / 3, cy - dy - 3, 1.6, 1.6, '#e8a0b8'); }
+  ellipse(cx - 3, cy - 34, 3, 4, '#222'); ellipse(cx + 3, cy - 34, 3, 4, '#fafafa');
+  const heart = (hx, hy, s, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(hx, hy + s); ctx.bezierCurveTo(hx - s * 2, hy - s / 2, hx - s, hy - s * 2, hx, hy - s / 2); ctx.bezierCurveTo(hx + s, hy - s * 2, hx + s * 2, hy - s / 2, hx, hy + s); ctx.fill(); };
+  if (t.working) for (let i = 0; i < 3; i++) { const k = (time * 0.4 + i / 3) % 1; heart(cx + 26 + Math.sin(k * 6 + i) * 8, cy - 10 - k * 50, 4, `rgba(232,72,110,${1 - k})`); }
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.chilbistand = (x, y, t) => { // Bude mit Riesenrad daneben – dreht beim Arbeiten
+  stdHouse(x, y, t, '#fbeedd', '#7a4fa3'); awning(x - 16, y - 34, 70, '#f2cf3b', '#d8232a', 7);
+  const wx = x + 54, wy = y - 56, a = spin(t) * 0.6;
+  line('#555', 3, wx - 18, y, wx, wy, wx + 18, y);
+  ctx.strokeStyle = '#d8232a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(wx, wy, 32, 0, 7); ctx.stroke();
+  for (let i = 0; i < 8; i++) { const w = a + i * 0.785, gx = wx + Math.cos(w) * 32, gy = wy + Math.sin(w) * 32; line('#999', 1, wx, wy, gx, gy); ctx.fillStyle = `hsl(${i * 45},75%,55%)`; rrect(gx - 5, gy, 10, 8, 2); ctx.fill(); }
+  ellipse(wx, wy, 4, 4, '#555');
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.christkindlimarkt = (x, y, t) => { // Holz-Marktstand mit Lichterkette, Christbaum mit Kugeln
+  house(x - 20, y, 84, 46, '#a8784a', '#f4f8fb', 22); ctx.fillStyle = '#6a4020'; ctx.fillRect(x - 58, y - 20, 76, 6);
+  ctx.fillStyle = '#c8102e'; ctx.fillRect(x - 54, y - 30, 12, 10); ctx.fillStyle = '#2f6fc4'; ctx.fillRect(x - 36, y - 30, 12, 10); ctx.fillStyle = '#c8843a'; ctx.fillRect(x - 18, y - 28, 14, 8);
+  for (let i = 0; i < 8; i++) ellipse(x - 60 + i * 11, y - 44 + Math.sin(i) * 2, 2, 2, t.working && (i + Math.floor(time * 3)) % 2 ? '#fff6a0' : '#c8b070');
+  const tx = x + 50; ctx.fillStyle = '#5a3a22'; ctx.fillRect(tx - 3, y - 10, 6, 10);
+  for (let i = 0; i < 3; i++) { ctx.fillStyle = '#2f7a3e'; ctx.beginPath(); ctx.moveTo(tx - 26 + i * 6, y - 10 - i * 20); ctx.lineTo(tx, y - 40 - i * 20); ctx.lineTo(tx + 26 - i * 6, y - 10 - i * 20); ctx.fill(); }
+  for (let i = 0; i < 7; i++) ellipse(tx - 16 + (i * 13) % 32, y - 16 - i * 8, 2.5, 2.5, ['#d8232a', '#f2cf3b', '#2f6fc4'][i % 3]);
+  ctx.fillStyle = t.working ? '#ffe680' : '#d8c060'; ctx.font = '14px system-ui'; ctx.textAlign = 'center'; ctx.fillText('⭐', tx, y - 82);
+  sign(x - 20, y - 76, bname(t));
+};
+DRAW.schulreisebuero = (x, y, t) => { // roter Rucksack auf dem Dach, gelber Wanderweg-Wegweiser
+  stdHouse(x, y, t, '#f2f0e8', '#3a7a5a'); const cx = x - 16, cy = y - 82, b = t.working ? Math.abs(Math.sin(time * 4)) * 3 : 0;
+  ctx.fillStyle = '#c8102e'; rrect(cx - 16, cy - 36 - b, 32, 36, 8); ctx.fill(); ctx.fillStyle = '#a00a20'; rrect(cx - 12, cy - 20 - b, 24, 14, 4); ctx.fill();
+  ctx.fillStyle = '#e870b0'; ctx.fillRect(cx + 14, cy - 30 - b, 7, 18); ctx.fillStyle = '#fff'; ctx.fillRect(cx + 15, cy - 34 - b, 5, 4);
+  line('#7a7a7a', 3, x + 48, y, x + 48, y - 60); ctx.fillStyle = '#f2cf3b';
+  for (const [dy, s] of [[-58, 1], [-44, -1]]) { ctx.beginPath(); ctx.moveTo(x + 48, y + dy); ctx.lineTo(x + 48 + s * 30, y + dy); ctx.lineTo(x + 48 + s * 36, y + dy + 5); ctx.lineTo(x + 48 + s * 30, y + dy + 10); ctx.lineTo(x + 48, y + dy + 10); ctx.fill(); }
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.turnhalle = (x, y, t) => { // breite Halle mit grossen Fenstern, Eichenlaub-Kranz, Turner springt
+  house(x - 12, y, 116, 52, '#e4e8ec', '#5a6a7a', 16); for (let i = 0; i < 4; i++) win(x - 64 + i * 26, y - 44, 20, 22, t.working); door(x + 36, y, 18, 28, '#3a5a8a');
+  const cx = x - 12, cy = y - 92;
+  for (let i = 0; i < 14; i++) { const w = i * 0.449; ellipse(cx + Math.cos(w) * 16, cy + Math.sin(w) * 16, 5, 3, i % 2 ? '#3a8a3a' : '#5aa83a'); }
+  ctx.fillStyle = '#d8232a'; ctx.fillRect(cx - 3, cy + 14, 6, 12); ctx.fillStyle = '#fff'; ctx.fillRect(cx - 1, cy + 16, 2, 8);
+  if (t.working) person(x + 62, y - Math.abs(Math.sin(time * 5)) * 16, '#fff', '#d8232a', -1.4);
+  sign(x - 12, y - 64, bname(t));
+};
+DRAW.pizzakurier = (x, y, t) => { // Pizza auf dem Dach, Roller mit Lieferkiste davor
+  stdHouse(x, y, t, '#fbf2e4', '#2f8a4e'); const cx = x - 16, cy = y - 92;
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(1, 0.45); ctx.rotate(spin(t) * 0.5);
+  ellipse(0, 0, 28, 28, '#d8a050'); ellipse(0, 0, 24, 24, '#e8483b'); for (let i = 0; i < 6; i++) ellipse(Math.cos(i) * 12, Math.sin(i) * 12, 4, 4, '#a8202a');
+  for (let i = 0; i < 4; i++) line('#d8a050', 1, 0, 0, Math.cos(i * 0.785) * 24, Math.sin(i * 0.785) * 24); ctx.restore();
+  const sx = x + 52; wheel(sx - 14, y - 6, 6); wheel(sx + 14, y - 6, 6);
+  ctx.fillStyle = '#d8232a'; ctx.beginPath(); ctx.moveTo(sx - 18, y - 8); ctx.lineTo(sx + 12, y - 8); ctx.lineTo(sx + 16, y - 26); ctx.lineTo(sx + 10, y - 26); ctx.lineTo(sx + 4, y - 14); ctx.lineTo(sx - 14, y - 14); ctx.fill();
+  ctx.fillStyle = '#c8843a'; ctx.fillRect(sx - 20, y - 30, 16, 16); line('#333', 2, sx + 14, y - 26, sx + 14, y - 34, sx + 20, y - 34);
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.kursschiff = (x, y, t) => { // Raddampfer am Steg, das Schaufelrad dreht, der Kamin raucht
+  ctx.fillStyle = '#4a86b4'; ctx.fillRect(x - 74, y - 10, 148, 14); ctx.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 8; i++) ctx.fillRect(x - 70 + ((i * 19 + time * 8) % 140), y - 6, 8, 1.5);
+  const bob = Math.sin(time * 1.5 + t.id) * 1.5, sy = y - 8 + bob;
+  ctx.fillStyle = '#fafafa'; ctx.beginPath(); ctx.moveTo(x - 66, sy - 18); ctx.lineTo(x + 66, sy - 18); ctx.lineTo(x + 54, sy); ctx.lineTo(x - 60, sy); ctx.fill(); ctx.fillStyle = '#2a4a6a'; ctx.fillRect(x - 64, sy - 6, 124, 4);
+  ctx.fillStyle = '#f4efe2'; ctx.fillRect(x - 50, sy - 34, 90, 16); for (let i = 0; i < 7; i++) win(x - 46 + i * 12, sy - 31, 8, 8, t.working);
+  ctx.fillStyle = '#c8843a'; ctx.fillRect(x - 46, sy - 38, 82, 4);
+  const px = x + 2, py = sy - 12, a = spin(t) * 2; ctx.fillStyle = '#d8d8d8'; ctx.beginPath(); ctx.arc(px, py, 14, Math.PI, 0); ctx.fill();
+  for (let i = 0; i < 6; i++) line('#8a2a2a', 2, px, py, px + Math.cos(a + i * 1.05) * 13, py + Math.sin(a + i * 1.05) * 13);
+  ctx.fillStyle = '#e8c35a'; ctx.fillRect(x + 18, sy - 58, 10, 20); ctx.fillStyle = '#222'; ctx.fillRect(x + 18, sy - 60, 10, 4); puffs(x + 23, sy - 60, t.working);
+  line('#555', 1.5, x - 58, sy - 18, x - 58, sy - 50); ctx.fillStyle = '#d8232a'; ctx.fillRect(x - 58, sy - 50, 14, 10); ctx.fillStyle = '#fff'; ctx.fillRect(x - 52, sy - 48, 2, 6); ctx.fillRect(x - 54, sy - 46, 6, 2);
+  sign(x - 10, y - 86, bname(t));
+};
+DRAW.kaffeehaus = (x, y, t) => { // vornehmes Kaffeehaus, Riesentasse mit Dampf, Kuchenstück
+  stdHouse(x, y, t, '#f6eedc', '#2a5a4a', '#2a5a4a'); awning(x - 16, y - 34, 70, '#2a5a4a', '#f6eedc', 7); const cx = x - 16, cy = y - 84;
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(cx - 20, cy - 26); ctx.lineTo(cx + 12, cy - 26); ctx.lineTo(cx + 8, cy - 4); ctx.lineTo(cx - 16, cy - 4); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx + 13, cy - 16, 6, -1.4, 1.4); ctx.stroke(); ellipse(cx - 4, cy - 26, 16, 3, '#6a3a1a'); ellipse(cx - 4, cy - 2, 22, 3.5, '#e8e8e8');
+  if (t.working) for (let i = 0; i < 3; i++) { const k = (time * 0.6 + i / 3) % 1; ellipse(cx - 10 + i * 6 + Math.sin(k * 7) * 3, cy - 32 - k * 24, 2.5, 3.5, `rgba(255,255,255,${0.8 - k * 0.8})`); }
+  ctx.fillStyle = '#fbe8d8'; ctx.beginPath(); ctx.moveTo(cx + 26, cy - 2); ctx.lineTo(cx + 50, cy - 2); ctx.lineTo(cx + 50, cy - 16); ctx.fill(); ctx.fillStyle = '#7a3a2a'; ctx.fillRect(cx + 40, cy - 8, 10, 3); ellipse(cx + 48, cy - 18, 3, 3, '#c8102e');
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.pfadilager = (x, y, t) => { // Zelte, Fahnenmast mit Lilie, Lagerfeuer
+  ellipse(x, y, 74, 10, 'rgba(0,0,0,.18)');
+  for (const [tx, c] of [[x - 50, '#5a7a3a'], [x - 14, '#7a6a3a']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(tx - 22, y); ctx.lineTo(tx, y - 34); ctx.lineTo(tx + 22, y); ctx.fill(); ctx.fillStyle = '#2a3a1a'; ctx.beginPath(); ctx.moveTo(tx - 6, y); ctx.lineTo(tx, y - 18); ctx.lineTo(tx + 6, y); ctx.fill(); }
+  const fx = x + 26, fy = y - 2; for (let i = 0; i < 6; i++) ellipse(fx + Math.cos(i * 1.05) * 12, fy + Math.sin(i * 1.05) * 4, 4, 3, '#8a8a86');
+  line('#6a4020', 3, fx - 7, fy, fx + 7, fy - 3); if (t.working) { flames(fx, fy, 3, 5); puffs(fx, fy - 12, true, '200,200,200', 0.5); }
+  line('#7a5a3a', 3, x + 56, y, x + 56, y - 80); const wv = Math.sin(time * 3 + t.id) * 3;
+  ctx.fillStyle = '#2f5aa8'; ctx.beginPath(); ctx.moveTo(x + 56, y - 80); ctx.lineTo(x + 80, y - 76 + wv); ctx.lineTo(x + 56, y - 64); ctx.fill();
+  ctx.font = '10px system-ui'; ctx.textAlign = 'center'; ctx.fillText('⚜️', x + 66, y - 69 + wv / 2);
+  sign(x - 30, y - 46, bname(t));
+};
+DRAW.glasmalerei = (x, y, t) => { // Rosette aus farbigem Glas über der Tür, leuchtet beim Arbeiten
+  house(x - 16, y, 98, 64, '#e0d8cc', '#5a4a6a', 30); door(x - 16, y, 18, 26, '#4a3a5a');
+  const rx = x - 16, ry = y - 44, a = t.working ? time * 0.3 : 0, al = t.working ? 1 : 0.6;
+  ellipse(rx, ry, 17, 17, '#3a3a3a');
+  for (let i = 0; i < 8; i++) { ctx.fillStyle = `hsla(${i * 45},80%,55%,${al})`; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.arc(rx, ry, 15, a + i * 0.785, a + (i + 1) * 0.785); ctx.fill(); }
+  ellipse(rx, ry, 5, 5, `rgba(255,220,80,${al})`);
+  for (const wx of [-56, 14]) { ctx.fillStyle = '#3a3a3a'; ctx.fillRect(x + wx - 1, y - 52, 20, 30); for (let i = 0; i < 4; i++) { ctx.fillStyle = `hsla(${200 + i * 40},70%,55%,${al})`; ctx.fillRect(x + wx + 1 + (i % 2) * 9, y - 50 + Math.floor(i / 2) * 14, 8, 12); } }
+  sign(x - 16, y - 76, bname(t));
+};
+DRAW.fruchtmolkerei = (x, y, t) => { // Joghurtbecher auf dem Dach, Kirschen hüpfen
+  stdHouse(x, y, t, '#f4f8fc', '#3a6fc4'); const cx = x - 16, cy = y - 84;
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(cx - 18, cy - 34); ctx.lineTo(cx + 18, cy - 34); ctx.lineTo(cx + 14, cy); ctx.lineTo(cx - 14, cy); ctx.fill();
+  ctx.fillStyle = '#c8102e'; ctx.fillRect(cx - 16, cy - 22, 32, 8); ellipse(cx, cy - 34, 18, 4, '#f6c8d0');
+  const j = t.working ? Math.abs(Math.sin(time * 5)) * 6 : 0;
+  for (const s of [-1, 1]) ellipse(cx + s * 6, cy - 40 - (s > 0 ? j : 0), 5, 5, '#b8102a'); line('#3a7a2a', 1.5, cx - 6, cy - 44, cx, cy - 54, cx + 6, cy - 44 - j);
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.mosterei = (x, y, t) => { // Mostfass mit Hahn, es tropft; Apfel obendrauf
+  stdHouse(x, y, t, '#f6f0e0', '#a8402a'); const cx = x - 16, cy = y - 84;
+  ellipse(cx, cy - 16, 20, 18, '#9a6a3a'); ctx.fillStyle = '#9a6a3a'; ctx.fillRect(cx - 20, cy - 30, 40, 28);
+  for (const dy of [-26, -6]) { ctx.fillStyle = '#4a4a4a'; ctx.fillRect(cx - 20, cy + dy, 40, 3); }
+  ellipse(cx, cy - 36, 9, 8, '#d8302a'); line('#5a3a1a', 2, cx, cy - 44, cx + 2, cy - 48); ellipse(cx + 5, cy - 46, 4, 2, '#5aa83a');
+  ctx.fillStyle = '#5a5a5a'; ctx.fillRect(cx + 20, cy - 14, 8, 4);
+  if (t.working) { const k = (time * 2) % 1; ellipse(cx + 26, cy - 8 + k * 8, 1.6, 2.4, '#e8b030'); }
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.breikueche = (x, y, t) => { // Schüssel Griessbrei mit Rosinen und Zimt, der Löffel rührt
+  stdHouse(x, y, t, '#fbf6ea', '#b8843a'); const cx = x - 16, cy = y - 86;
+  ctx.fillStyle = '#3a6fc4'; ctx.beginPath(); ctx.arc(cx, cy - 14, 24, 0, Math.PI); ctx.fill(); ellipse(cx, cy - 14, 24, 6, '#f6ecd0');
+  for (let i = 0; i < 6; i++) ellipse(cx - 14 + i * 6, cy - 14 + Math.sin(i * 2) * 2, 1.8, 1.4, '#5a2a1a'); ellipse(cx + 6, cy - 15, 6, 2, '#c8843a');
+  const a = spin(t) * 2; line('#c0c0c0', 3, cx + Math.cos(a) * 10, cy - 14 + Math.sin(a) * 3, cx + 18 + Math.cos(a) * 4, cy - 42);
+  if (t.working) for (let i = 0; i < 2; i++) { const k = (time * 0.6 + i / 2) % 1; ellipse(cx - 8 + i * 10, cy - 22 - k * 20, 2.5, 3.5, `rgba(255,255,255,${0.7 - k * 0.7})`); }
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.fischstaebliwerk = (x, y, t) => { // Kühlhalle mit Schneeflocke, Förderband trägt Fischstäbli hinaus
+  house(x - 20, y, 92, 54, '#dce8f0', '#6a8aa0', 14); door(x - 44, y, 18, 28, '#4a6a8a'); win(x - 6, y - 42, 20, 14, t.working);
+  ctx.font = '16px system-ui'; ctx.textAlign = 'center'; ctx.fillText('❄️', x - 20, y - 74);
+  ctx.fillStyle = '#4a4a4a'; ctx.fillRect(x + 26, y - 16, 48, 5); wheel(x + 30, y - 8, 4); wheel(x + 70, y - 8, 4);
+  for (let i = 0; i < 4; i++) { const k = t.working ? (time * 0.4 + i / 4) % 1 : i / 4; ctx.fillStyle = '#e8902a'; ctx.fillRect(x + 26 + k * 42, y - 21, 10, 5); }
+  crateOf(t, x + 60, y + 8, '#e8902a');
+  sign(x - 20, y - 58, bname(t));
+};
+DRAW.eiscafe = (x, y, t) => { // hohes Glas Eiskaffee mit Glacekugel, Rahm und Röhrli
+  stdHouse(x, y, t, '#f8f0e6', '#6a3a1a'); awning(x - 16, y - 34, 70, '#6a3a1a', '#fbe8c8', 7); const cx = x - 16, cy = y - 84, lv = t.working ? 0.4 + 0.6 * (1 - (phase(t) / 6.28 % 1)) : 1;
+  ctx.fillStyle = 'rgba(220,235,245,.85)'; ctx.fillRect(cx - 12, cy - 36, 24, 36); ctx.fillStyle = '#7a4a2a'; ctx.fillRect(cx - 11, cy - 35 * lv, 22, 35 * lv);
+  ellipse(cx, cy - 38, 11, 8, '#fbf0d0'); ellipse(cx, cy - 46, 10, 6, '#fff'); ellipse(cx + 2, cy - 50, 5, 4, '#fff');
+  line('#d8232a', 3, cx + 4, cy - 30, cx + 14, cy - 60); ctx.fillStyle = '#c0c0c0'; ctx.fillRect(cx - 18, cy - 54, 3, 40);
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.alpbeizli = (x, y, t) => { // Chalet mit Tisch und Sonnenschirm, eine Geiss schaut neugierig
+  house(x - 24, y, 80, 50, '#b8844a', '#6a4a2a', 26); win(x - 50, y - 38, 14, 12, t.working); win(x - 12, y - 38, 14, 12, t.working); door(x - 30, y, 14, 24, '#4a2e18');
+  for (let i = 0; i < 4; i++) ellipse(x - 56 + i * 20, y - 20, 4, 3, '#d8232a');
+  const bx = x + 40; ctx.fillStyle = '#8a5a32'; ctx.fillRect(bx - 16, y - 18, 32, 4); ctx.fillRect(bx - 14, y - 14, 3, 14); ctx.fillRect(bx + 11, y - 14, 3, 14);
+  ellipse(bx - 4, y - 20, 8, 2.5, '#e8c878'); ctx.fillStyle = '#f2e4a8'; ctx.beginPath(); ctx.moveTo(bx + 2, y - 20); ctx.lineTo(bx + 12, y - 20); ctx.lineTo(bx + 12, y - 26); ctx.fill();
+  line('#666', 2, bx, y - 18, bx, y - 50); ctx.fillStyle = '#d8232a'; ctx.beginPath(); ctx.moveTo(bx - 22, y - 44); ctx.lineTo(bx, y - 56); ctx.lineTo(bx + 22, y - 44); ctx.fill();
+  const gx = x + 74, hb = t.working ? Math.sin(time * 4) * 2 : 0; ellipse(gx, y - 12, 10, 6, '#f0ece0'); for (const l of [-6, 6]) line('#8a8a8a', 2, gx + l, y - 8, gx + l, y);
+  ellipse(gx - 10, y - 20 + hb, 5, 4, '#f0ece0'); line('#8a7a5a', 1.5, gx - 10, y - 24 + hb, gx - 6, y - 28 + hb); ellipse(gx - 13, y - 16 + hb, 1.5, 3, '#e0dcd0');
+  sign(x - 24, y - 84, bname(t));
+};
+DRAW.handweberei = (x, y, t) => { // Webstuhl auf dem Dach, das Schiffchen flitzt hin und her
+  stdHouse(x, y, t, '#f4ece0', '#8a4a6a'); const cx = x - 16, cy = y - 84;
+  ctx.fillStyle = '#8a5a32'; ctx.fillRect(cx - 26, cy - 40, 4, 40); ctx.fillRect(cx + 22, cy - 40, 4, 40); ctx.fillRect(cx - 26, cy - 42, 52, 4); ctx.fillRect(cx - 26, cy - 6, 52, 4);
+  for (let i = 0; i < 11; i++) line(['#d8232a', '#f2cf3b', '#2f6fc4'][i % 3], 1.5, cx - 20 + i * 4, cy - 38, cx - 20 + i * 4, cy - 6);
+  for (let r = 0; r < 4; r++) { ctx.fillStyle = ['#c8102e', '#2f8a4e', '#f2a01a', '#7a4fa3'][r]; ctx.fillRect(cx - 21, cy - 14 - r * 3, 42, 2.5); }
+  const s = t.working ? Math.sin(time * 4) * 18 : -18; ellipse(cx + s, cy - 28, 7, 2.5, '#c8843a');
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.baumhausbauer = (x, y, t) => { // grosser Baum mit Baumhaus und Strickleiter, es wird gehämmert
+  ellipse(x, y, 56, 9, 'rgba(0,0,0,.2)'); ctx.fillStyle = '#6a4424'; ctx.fillRect(x - 8, y - 70, 16, 70); line('#6a4424', 6, x, y - 60, x - 28, y - 84); line('#6a4424', 6, x, y - 66, x + 30, y - 90);
+  for (const [ox, oy, r] of [[-30, -104, 26], [26, -108, 28], [0, -126, 30], [-8, -90, 22]]) ellipse(x + ox, y + oy, r, r * 0.8, '#3a8a3a');
+  ctx.fillStyle = '#8a5a32'; ctx.fillRect(x - 30, y - 70, 60, 6); ctx.fillStyle = '#b8844a'; ctx.fillRect(x - 24, y - 98, 48, 28);
+  ctx.fillStyle = '#7a3a2a'; ctx.beginPath(); ctx.moveTo(x - 30, y - 98); ctx.lineTo(x, y - 116); ctx.lineTo(x + 30, y - 98); ctx.fill(); win(x - 8, y - 92, 14, 12, t.working);
+  line('#c8a060', 1.5, x + 22, y - 64, x + 22, y - 6); line('#c8a060', 1.5, x + 32, y - 64, x + 32, y - 6); for (let i = 0; i < 6; i++) line('#8a5a32', 2, x + 22, y - 58 + i * 10, x + 32, y - 58 + i * 10);
+  if (t.working) person(x - 40, y, '#2f6fc4', '#d8a02a', -0.6 + Math.sin(time * 10) * 0.6);
+  for (let i = 0; i < Math.min(t.out || 0, 5); i++) { ctx.fillStyle = '#b8844a'; ctx.fillRect(x - 70, y - 4 - i * 4, 24, 3); }
+  sign(x, y - 40, bname(t));
+};
+Object.assign(HGT, { pausenkiosk: 136, fischbroetli: 126, braetlistelle: 92, glacesalon: 140, badikiosk: 132, drogerie: 122, raebechilbi: 132, veloladen: 126, saucenkueche: 134, zmorgebuffet: 116, skihuette: 104, chlausstube: 136, hochzeitssaal: 124, chilbistand: 104, christkindlimarkt: 96, schulreisebuero: 124, turnhalle: 124, pizzakurier: 120, kursschiff: 104, kaffeehaus: 126, pfadilager: 86, glasmalerei: 110, fruchtmolkerei: 140, mosterei: 134, breikueche: 132, fischstaebliwerk: 90, eiscafe: 150, alpbeizli: 100, handweberei: 128, baumhausbauer: 150 });
 const topOf = t => { const p = pos(t); return p.y - (HGT[t.type] || 110); };
 
 // Werkzeuge am Spieler: Transport immer, Ernte-Werkzeug nur während des Erntens
