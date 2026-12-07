@@ -1200,6 +1200,7 @@ function showInfo(t) {
 }
 const recipe = d => Object.entries(d.in).map(([k, v]) => `${v} ${ITEMS[k].icon} ${ITEMS[k].name}`).join(' + ') + ` → ${d.n} ${ITEMS[d.item].icon} ${ITEMS[d.item].name}`;
 
+let planZoom = 0; // Ketten-Diagramm: 0 = ganz einpassen, sonst Faktor zur echten Grösse
 let shopTab = 0, planCat = null, shopCat = null, planView = 'ketten', tipOff = new Set(); // tipOff: ausgeblendete Tipp-Arten (Emoji vorne)
 // Gebäude-Reiter: nach Rohstoff gruppiert (Ware → erste Zutat bis zum Rohstoff), innerhalb nach Verarbeitungsstufe
 const maker = it => Object.keys(THINGS).find(k => THINGS[k].item === it);
@@ -1538,13 +1539,13 @@ function openPlan(tipsOnly) { // tipsOnly: nur die Tipp-Liste neu (1×/s), Rest 
     // Rate (Summe aller Abnehmer, auch anderer Reiter) steht nur 1×: am obersten Pfeil, sonst am Stummel
     if (away) nodes += stub(p.x + NW, p.x + NW + 40, `${away}${on && !E.some(e => e.a === k) ? `<tspan x="${p.x + NW + 4}" dy="-28">${rateTxt(d.item)}</tspan><tspan x="${p.x + NW + 4}" dy="14">→ ${r(dem[d.item])}/min</tspan>` : ''}`, p.x + NW + 4);
   }
-  const svg = `<svg width="${Wd}" height="${Hd - y0}" style="max-width:100%;height:auto" viewBox="0 ${y0} ${Wd} ${Hd - y0}"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777"/></marker><marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3e7bc4"/></marker></defs>${edges}${nodes}</svg>`;
+  const svg = `<svg width="${Wd * (planZoom || 1)}" height="${(Hd - y0) * (planZoom || 1)}" style="${planZoom ? '' : 'max-width:100%;'}height:auto" viewBox="0 ${y0} ${Wd} ${Hd - y0}"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777"/></marker><marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3e7bc4"/></marker></defs>${edges}${nodes}</svg>`;
   const views = `<div class="tabs">${[['cockpit', $t`📈 Cockpit`], ['prod', $t`💰 Produktion`], ['ketten', $t`🔗 Ketten`]].map(([v, n]) => `<button data-view="${v}" class="${v === planView ? 'on' : ''}">${n}</button>`).join('')}</div>`;
   const head = views + (planView === 'ketten' ? catTabs(cats, planCat, 'cat') : '');
   const legend = `<div class="legend"><span style="color:#3d8b2f">━ ${$t`passt`}</span><span style="color:#d23b2b">━ ${$t`zu wenig`}</span><span style="color:#e39b1c">━ ${$t`zu viel`}</span><span style="color:#3e7bc4">→ 💰 ${$t`verkauft`} (🎒 ${$t`du`}, 🚚 ${$t`Spediteur`})</span><span style="color:#3e7bc4">⇢▢ ${$t`von anderem Reiter`}</span><span style="color:#3e7bc4">▢⇢ ${$t`zu anderem Reiter`}</span><span style="opacity:.5">▢ ${$t`nicht gebaut`}</span></div>`;
   const body = planView === 'cockpit' ? cockpit(types, cats, cnt, sup, dem, u) + tipsHtml
     : planView === 'prod' ? prodView(types, cats, cnt, sup, dem, u)
-    : `${legend}<div style="overflow:auto">${svg}</div>${tipsHtml}<small>${$t`Tipp: Tippe auf ein Kästchen – die ganze Kette leuchtet auf. ℹ️ erklärt, wie es funktioniert.`}</small>`;
+    : `${legend}<div class="zoom"><button data-z="0.8">➖</button><button data-z="0">⤢</button><button data-z="1.25">➕</button></div><div class="pan" style="overflow:auto;max-height:65vh">${svg}</div>${tipsHtml}<small>${$t`Tipp: Tippe auf ein Kästchen – die ganze Kette leuchtet auf. ℹ️ erklärt, wie es funktioniert.`}</small>`;
   modal($('#plan'), `${$t`📊 Dein Analyse-Cockpit`} ${moneyTag()}`, body, head);
   // Zu breite Labels (lange Namen, «voll»-Rate) auf ihren Platz stauchen, damit nichts überlappt
   $('#plan').querySelectorAll('[data-fit]').forEach(t => { const b = t.getBBox(), f = +t.dataset.fit / b.width; if (f < 1) t.setAttribute('transform', `translate(${b.x},${b.y + b.height / 2}) scale(${f}) translate(${-b.x},${-b.y - b.height / 2})`); });
@@ -1556,6 +1557,23 @@ function openPlan(tipsOnly) { // tipsOnly: nur die Tipp-Liste neu (1×/s), Rest 
   el.querySelectorAll('[data-goto]').forEach(t => t.onclick = () => { planCat = t.dataset.goto; openPlan(); });
   bindTips(el);
   centerTab(el);
+  // Zoom: ➖/➕ (oder Ctrl+Mausrad / Trackpad-Pinch), ⤢ passt ein; Maus ziehen verschiebt (Finger scrollen sowieso)
+  const pan = el.querySelector('.pan'), svgEl = pan?.querySelector('svg');
+  const zoomBy = (f, cx = pan.clientWidth / 2, cy = pan.clientHeight / 2) => {
+    const old = planZoom || svgEl.getBoundingClientRect().width / svgEl.viewBox.baseVal.width;
+    const z = Math.min(3, Math.max(0.3, old * f)), q = z / old, sx = pan.scrollLeft, sy = pan.scrollTop;
+    planZoom = z; openPlan();
+    const p2 = $('#plan .pan'); p2.scrollLeft = (sx + cx) * q - cx; p2.scrollTop = (sy + cy) * q - cy; // Punkt unter Maus/Mitte bleibt stehen
+  };
+  el.querySelectorAll('[data-z]').forEach(b => b.onclick = () => +b.dataset.z ? zoomBy(+b.dataset.z) : (planZoom = 0, openPlan()));
+  if (pan) {
+    pan.onwheel = e => { if (!e.ctrlKey) return; e.preventDefault(); const R = pan.getBoundingClientRect(); zoomBy(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX - R.left, e.clientY - R.top); };
+    let drag = null;
+    pan.onpointerdown = e => { if (e.pointerType === 'mouse') drag = { x: e.clientX, y: e.clientY, l: pan.scrollLeft, t: pan.scrollTop, moved: false }; };
+    pan.onpointermove = e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 5) drag.moved = true; pan.scrollLeft = drag.l - dx; pan.scrollTop = drag.t - dy; };
+    pan.onpointerup = pan.onpointerleave = () => setTimeout(() => drag = null); // nach Klick-Event löschen, damit Ziehen kein Kästchen antippt
+    pan.addEventListener('click', e => { if (drag?.moved) e.stopPropagation(); }, true);
+  }
   let focus = null; // Antippen: Zulieferer und Abnehmer bleiben hell, der Rest wird blass
   el.querySelectorAll('[data-k]').forEach(g => g.onclick = e => {
     const k = g.dataset.k;
