@@ -662,6 +662,9 @@ Object.assign(TR.tools, {
 TR.tools.spedition[1].push(
   ['Camion a idrogeno', 'Questo camion fa il pieno di idrogeno. In una cella a combustibile l\'idrogeno si unisce all\'ossigeno dell\'aria – così nasce corrente per il motore, e dallo scarico esce solo vapore acqueo! La Svizzera è stata uno dei primi paesi ad avere un\'intera flotta di questi camion.'],
   ['Camion a guida autonoma', 'Telecamere, radar e laser guardano tutto intorno, un computer sterza, frena e accelera. Non si stanca mai e tiene sempre abbastanza distanza. Per sicurezza però a bordo c\'è ancora una persona che può intervenire in ogni momento.'],
+  ['Drone cargo autonomo', 'Questo grande drone vola senza pilota: il GPS gli mostra la strada, telecamere e radar lo avvisano di uccelli, cavi e altri droni. Vola in linea retta sopra case, campi e il lago – niente curve, niente code, niente semafori! VOLA DIRETTO!'],
+  ['Drone per carichi pesanti', 'Sei enormi eliche portano quanto un camion. Se un motore si guasta, gli altri cinque girano semplicemente più veloci – continua a volare. Si ricarica con la corrente del sole mentre aspetta nel parcheggio.'],
+  ['Drone cargo ipersonico', 'Otto rotori per decollare e atterrare, più reattori per il volo: è più veloce del suono! Il suono impiega tre secondi per un chilometro – questo drone arriva prima del suo stesso ronzio. Da Ginevra a Romanshorn in pochi minuti.'],
 );
 
 // Livelli di terreno 310–350: centro ferroviario, stazione meteo, porto sul Reno

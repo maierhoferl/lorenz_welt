@@ -1253,6 +1253,10 @@ const TOOLS = {
     { name: 'Elektro-Lastwagen', cap: 500, every: 10, v: 10, price: 250000, info: 'Dieser Lastwagen fährt mit Strom aus einer riesigen Batterie – so schwer wie ein Auto! Er ist leise und stinkt nicht. Beim Bremsen wird der Motor zum Generator und lädt die Batterie wieder auf.' },
     { name: 'Wasserstoff-Lastwagen', cap: 800, every: 9, v: 11, land: 220, price: 600000, info: 'Dieser Lastwagen tankt Wasserstoff. In einer Brennstoffzelle verbindet sich der Wasserstoff mit Sauerstoff aus der Luft – dabei entsteht Strom für den Motor, und aus dem Auspuff kommt nur Wasserdampf! Die Schweiz hatte als eines der ersten Länder eine ganze Flotte solcher Lastwagen.' },
     { name: 'Selbstfahrender Lastwagen', cap: 1200, every: 8, v: 12, land: 260, price: 1200000, info: 'Kameras, Radar und Laser schauen rundherum, ein Computer lenkt, bremst und gibt Gas. Er wird nie müde und hält immer genug Abstand. Trotzdem fährt zur Sicherheit noch ein Mensch mit, der jederzeit eingreifen kann.' },
+    // fly: fliegt in gerader Linie über alles hinweg statt auf der Strasse
+    { name: 'Autonome Frachtdrohne', cap: 1800, every: 7, v: 30, fly: true, land: 300, price: 3000000, info: 'Diese grosse Drohne fliegt ganz ohne Pilot: GPS zeigt ihr den Weg, Kameras und Radar warnen vor Vögeln, Leitungen und anderen Drohnen. Sie fliegt in gerader Linie über Häuser, Felder und den See – keine Kurven, kein Stau, keine Ampel! FLIEGT DIREKT!' },
+    { name: 'Schwerlast-Drohne', cap: 3000, every: 6, v: 50, fly: true, land: 800, price: 8000000, info: 'Sechs riesige Propeller tragen so viel wie ein Lastwagen. Fällt ein Motor aus, drehen die anderen fünf einfach schneller – sie fliegt trotzdem weiter. Geladen wird mit Strom von der Sonne, während sie auf dem Parkplatz wartet.' },
+    { name: 'Hyperschall-Frachtdrohne', cap: 5000, every: 5, v: 90, fly: true, land: 2000, price: 20000000, info: 'Acht Rotoren zum Starten und Landen, dazu Düsen für den Flug: Sie ist schneller als der Schall! Der Schall braucht für einen Kilometer drei Sekunden – diese Drohne ist früher da als ihr eigenes Brummen. Von Genf nach Romanshorn in wenigen Minuten.' },
   ]},
 };
 

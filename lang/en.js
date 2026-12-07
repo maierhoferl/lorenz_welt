@@ -662,6 +662,9 @@ Object.assign(TR.tools, {
 TR.tools.spedition[1].push(
   ['Hydrogen truck', 'This truck fills up with hydrogen. In a fuel cell the hydrogen combines with oxygen from the air – this makes electricity for the motor, and only water vapour comes out of the exhaust! Switzerland was one of the first countries to have a whole fleet of these trucks.'],
   ['Self-driving truck', 'Cameras, radar and lasers look all around, and a computer steers, brakes and accelerates. It never gets tired and always keeps enough distance. Still, for safety a person rides along who can step in at any time.'],
+  ['Autonomous cargo drone', 'This big drone flies with no pilot at all: GPS shows it the way, cameras and radar warn it about birds, power lines and other drones. It flies in a straight line over houses, fields and the lake – no bends, no traffic jams, no traffic lights! FLIES DIRECT!'],
+  ['Heavy-lift drone', 'Six huge propellers carry as much as a truck. If one motor fails, the other five simply spin faster – it keeps flying. It charges with power from the sun while it waits in the car park.'],
+  ['Hypersonic cargo drone', 'Eight rotors for take-off and landing, plus jets for flying: it is faster than sound! Sound needs three seconds for one kilometre – this drone arrives before its own buzzing. From Geneva to Romanshorn in a few minutes.'],
 );
 
 // Land levels 310–350: railway centre, weather station, Rhine port

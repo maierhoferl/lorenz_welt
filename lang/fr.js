@@ -662,6 +662,9 @@ Object.assign(TR.tools, {
 TR.tools.spedition[1].push(
   ['Camion à hydrogène', 'Ce camion fait le plein d\'hydrogène. Dans une pile à combustible, l\'hydrogène se combine avec l\'oxygène de l\'air – cela produit du courant pour le moteur, et seule de la vapeur d\'eau sort du pot d\'échappement ! La Suisse a été l\'un des premiers pays à avoir toute une flotte de ces camions.'],
   ['Camion autonome', 'Caméras, radar et lasers regardent tout autour, un ordinateur dirige, freine et accélère. Il n\'est jamais fatigué et garde toujours assez de distance. Pourtant, par sécurité, une personne est à bord et peut intervenir à tout moment.'],
+  ['Drone cargo autonome', 'Ce grand drone vole sans pilote : le GPS lui montre le chemin, caméras et radar l\'avertissent des oiseaux, des câbles et des autres drones. Il vole en ligne droite au-dessus des maisons, des champs et du lac – pas de virages, pas de bouchons, pas de feux rouges ! VOLE DIRECT !'],
+  ['Drone gros porteur', 'Six énormes hélices portent autant qu\'un camion. Si un moteur tombe en panne, les cinq autres tournent simplement plus vite – il continue de voler. Il se recharge avec le courant du soleil pendant qu\'il attend sur le parking.'],
+  ['Drone cargo hypersonique', 'Huit rotors pour décoller et atterrir, plus des réacteurs pour le vol : il est plus rapide que le son ! Le son met trois secondes pour un kilomètre – ce drone arrive avant son propre bourdonnement. De Genève à Romanshorn en quelques minutes.'],
 );
 
 // Niveaux de terrain 310–350 : centre ferroviaire, station météo, port rhénan

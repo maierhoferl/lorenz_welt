@@ -786,7 +786,7 @@ function spedition(dt) {
   }
   for (const [i, k] of trucks.entries()) {
     if (!k.route.length) { // im Depot
-      k.wait += dt;
+      k.wait += dt; if (k.alt) k.alt = Math.max(0, k.alt - 80 * dt); // Drohne landet
       if ((k.chk = (k.chk || 0) + dt) < 0.5) continue; // Depot nur 2× pro Sekunde prüfen
       k.chk = 0;
       const busy = new Set(trucks.flatMap(o => o.route.map(r => r.t))), val = t => t[fld(t)] * ITEMS[THINGS[t.type].item].price;
@@ -835,6 +835,7 @@ function spedition(dt) {
       continue;
     }
     k.wait += dt;
+    if (lv.fly) k.alt = clamp((k.alt || 0) + 80 * dt, 0, 70); // Drohne steigt (landet im Depot-Zweig oben)
     if (k.load < lv.cap * 1.5 && (k.pk = (k.pk || 0) + dt) > 0.25) { // an vollem Lager vorbei: anhalten, leeren, dann weiter auf der Route
       k.pk = 0; // ponytail: Suche über alle Gebäude 4×/s je Wagen, Raster falls es ruckelt; bis 1.5× Ladung (Wagen auf dem Heimweg halten auch)
       // nah = am Haus oder an der Stelle, wo seine Zufahrt auf die Strasse trifft (Wagen auf der Strasse sind oft >2 Kacheln vom Haus)
@@ -847,7 +848,7 @@ function spedition(dt) {
       }
     }
     const r = k.route[0];
-    if (!k.path?.length) k.path = road(k, r);
+    if (!k.path?.length) k.path = lv.fly ? [r] : road(k, r); // ponytail: Drohne fliegt gerade, Halte-Reihenfolge/Bezirk rechnen weiter mit Strassenlänge
     const w = k.path[0], dx = w.x - k.x, dy = w.y - k.y, l = Math.hypot(dx, dy), v = T * (lv.v || 7) * dt;
     if (l > v) { k.x += dx / l * v; k.y += dy / l * v; const d = Math.atan2(dy, dx) - k.h; k.h += clamp(Math.atan2(Math.sin(d), Math.cos(d)), -6 * dt, 6 * dt); continue; }
     k.x = w.x; k.y = w.y; k.path.shift();
@@ -4244,12 +4245,26 @@ function drawTruck(k) {
   const lv = G.tools.spedition, s = [0, 0.55, 0.8, 1, 1, 1, 1, 1, 1][lv], P = proj(k.x, k.y, s, k.h), { ux, uy } = P, box = (...a) => box3(P, ...a);
   const L = [0, 18, 18, 30, 40, 48, 40, 44, 48][lv], col = ['', '#e39b1c', '#f2f2f2', '#d23b2b', '#2f6fc4', '#38a35b', '#1fa39a', '#5ab4e8', '#6b4fa3'][lv], dark = ['', '#b8741a', '#c8c8c8', '#a12a1e', '#2559a0', '#26794a', '#167a73', '#3a8cc0', '#4f3a80'][lv]; // 7 Wasserstoff (hellblau), 8 selbstfahrend (violett)
   if (lv === 1) return drawCargoBike(k, P, s);
+  if (TOOLS.spedition.levels[lv].fly) return drawDrone(k, lv - 9);
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); for (const [a, b] of [[-L - 6, 15], [34, 15], [34, -15], [-L - 6, -15]]) ctx.lineTo(...P(a, b)); ctx.fill();
   const whl = (a, b) => { const [cx, cy] = P(a, b, 7); wheelE(cx, cy, 7 * s, ux, uy); };
   const parts = [[-L + 6, 12], [-L + 6, -12], [24, 12], [24, -12], ...(lv > 3 ? [[-L + 18, 12], [-L + 18, -12]] : [])].map(([a, b]) => ({ d: P.d(a, b), f: () => whl(a, b) }));
   parts.push({ d: 0, f: () => { if (lv === 5) { box(-L - 4, -L / 2 + 2, 13, 6, 30, '#c9a24a', '#a8842f'); box(-L / 2 + 6, 14, 13, 6, 30, '#c9a24a', '#a8842f'); } else box(-L - 4, 14, 13, 6, 30, '#c9a24a', '#a8842f'); box(14, 34, 12, 6, 22, col, dark); box(28, 33, 10, 18, 8, '#9fd3f0', '#7ab6d8'); } }); // Ladefläche, Kabine, Scheibe
   parts.sort((a, b) => a.d - b.d).forEach(p => p.f());
   if (k.load) pile((u, v, z) => P(-L - 4 + (L + 18) * u, v * 10, 36 + z / s), k.cargo, toolLv('spedition').cap, Math.max(2, Math.round((L + 18) * s / 9)), 11);
+}
+// Frachtdrohne: 4/6/8 Rotoren je Stufe, fliegt in Höhe k.alt, Schatten am Boden wird kleiner, je höher; Kiste hängt unten, wenn geladen
+function drawDrone(k, i) {
+  const z = k.alt || 0, P = proj(k.x, k.y, 1, k.h), col = ['#f2c230', '#e8732a', '#d8dde3'][i], dark = ['#c99a14', '#c45e1f', '#8c98a3'][i], R = [30, 38, 46][i], n = [4, 6, 8][i], f = 1 - z / 200;
+  ellipse(k.x, k.y, (R + 12) * f, (R + 12) * 0.5 * f, 'rgba(0,0,0,.2)');
+  const arms = Array.from({ length: n }, (_, j) => { const a = (j + 0.5) / n * 2 * Math.PI; return [Math.cos(a) * R, Math.sin(a) * R]; });
+  for (const [a, b] of arms) line(dark, 4, ...P(0, 0, z + 10), ...P(a, b, z + 12));
+  if (k.load) { line('#555', 1.5, ...P(0, 0, z + 4), ...P(0, 0, z - 4)); box3(P, -11, 11, 9, z - 20, 16, '#c9a24a', '#a8842f'); } // Frachtkiste am Seil
+  box3(P, -18, 18, 11, z + 4, 10, col, dark); // Rumpf
+  if (i === 2) box3(P, -28, -18, 6, z + 6, 6, '#555', '#333'); // Düse hinten
+  const sp = z > 1 ? time * 50 : 0.6; // Rotoren drehen nur in der Luft
+  for (const [a, b] of arms) { const [x, y] = P(a, b, z + 14); if (z > 1) ellipse(x, y, 15, 6, 'rgba(60,60,60,.3)'); line('#333', 2, x - 14 * Math.cos(sp), y - 5 * Math.sin(sp), x + 14 * Math.cos(sp), y + 5 * Math.sin(sp)); }
+  const [lx, ly] = P(16, 0, z + 15); ellipse(lx, ly, 3, 3, Math.sin(time * 12) > 0 ? '#ff4040' : '#5ad1ff'); // Positionslicht
 }
 // Lastenrad (Dreirad): Kiste vorne zwischen zwei Rädern, hinten ein grosses Rad, Fahrer tritt in die Pedale
 function drawCargoBike(k, P, s) {
@@ -5495,7 +5510,7 @@ function render() {
   for (const t of G.things) if (t.type === 'feld' && vis(t.x, t.y)) drawField(t);
   // nach y sortiert zeichnen
   const list = G.things.filter(t => t.type !== 'feld' && vis(pos(t).x, pos(t).y)).map(t => [pos(t).y, t]).concat(FIXED_E.map(f => [f.y, f]), [[G.py, null]],
-    G.deco.filter(d => DECOS[d.type].where === 'land' && vis(d.x, d.y)).map(d => [d.y, d]), trucks.filter(k => vis(k.x, k.y)).map(k => [k.y, { truck: k }]), trains.filter(k => vis(trainX(k) + 100, k.y)).map(k => [k.y, { train: k }]), folk.filter(f => f.home && vis(f.x, f.y)).map(f => [f.y, { folk: f }]), evNow && !EVENTS[evNow.k].sky ? [[evNow.y, { ev: evNow }]] : [], townOn().filter(b => vis(b.x * T, b.y * T)).map(b => [b.y * T, { town: b }]),
+    G.deco.filter(d => DECOS[d.type].where === 'land' && vis(d.x, d.y)).map(d => [d.y, d]), trucks.filter(k => vis(k.x, k.y)).map(k => [k.alt > 5 ? 1e9 + k.y : k.y, { truck: k }]), trains.filter(k => vis(trainX(k) + 100, k.y)).map(k => [k.y, { train: k }]), folk.filter(f => f.home && vis(f.x, f.y)).map(f => [f.y, { folk: f }]), evNow && !EVENTS[evNow.k].sky ? [[evNow.y, { ev: evNow }]] : [], townOn().filter(b => vis(b.x * T, b.y * T)).map(b => [b.y * T, { town: b }]),
     sOn.filter(s => !s.hub && !SIGHTS[s.k].flat).map(s => [s.y * T, { sight: s }]));
   const gh = G.carry && ghostPos();
   if (gh) list.push([gh.y, { ghost: G.carry, ...gh }]);
