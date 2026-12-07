@@ -3795,6 +3795,264 @@ DRAW.baumhausbauer = (x, y, t) => { // grosser Baum mit Baumhaus und Strickleite
   sign(x, y - 40, bname(t));
 };
 Object.assign(HGT, { pausenkiosk: 136, fischbroetli: 126, braetlistelle: 92, glacesalon: 140, badikiosk: 132, drogerie: 122, raebechilbi: 132, veloladen: 126, saucenkueche: 134, zmorgebuffet: 116, skihuette: 104, chlausstube: 136, hochzeitssaal: 124, chilbistand: 104, christkindlimarkt: 96, schulreisebuero: 124, turnhalle: 124, pizzakurier: 120, kursschiff: 104, kaffeehaus: 126, pfadilager: 86, glasmalerei: 110, fruchtmolkerei: 140, mosterei: 134, breikueche: 132, fischstaebliwerk: 90, eiscafe: 150, alpbeizli: 100, handweberei: 128, baumhausbauer: 150 });
+// ===== Land 1900–3350 =====
+DRAW.chindsgi = (x, y, t) => { // Kindergarten mit bunten Bauklötzen auf dem Dach und Rutschbahn
+  stdHouse(x, y, t, '#fdf4e0', '#e8703a'); const cx = x - 16, cy = y - 82;
+  [['#d8232a', -18, 0], ['#2f6fc4', 0, 0], ['#f2cf3b', 18, 0], ['#2f9a4e', -9, 1], ['#e870b0', 9, 1]].forEach(([c, dx, r]) => { ctx.fillStyle = c; ctx.fillRect(cx + dx - 8, cy - 16 - r * 16 - (t.working && r ? Math.abs(Math.sin(time * 4)) * 3 : 0), 16, 16); });
+  ctx.fillStyle = '#f2cf3b'; ctx.beginPath(); ctx.moveTo(cx - 6, cy - 46); ctx.lineTo(cx, cy - 56); ctx.lineTo(cx + 6, cy - 46); ctx.fill();
+  line('#888', 2, x + 40, y, x + 40, y - 34); line('#888', 2, x + 46, y, x + 46, y - 34); for (let i = 1; i < 4; i++) line('#888', 2, x + 40, y - i * 9, x + 46, y - i * 9);
+  line('#d8232a', 5, x + 46, y - 34, x + 76, y - 2);
+  if (t.working) { const k = (time * 0.5) % 1; ellipse(x + 46 + k * 30, y - 38 + k * 32, 4, 4, '#f2c8a8'); }
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.seebad = (x, y, t) => { // Holz-Badhaus auf Pfählen, Sprungbrett, Kopf im Wasser
+  ctx.fillStyle = '#4a86b4'; ctx.fillRect(x - 74, y - 12, 150, 16); ctx.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 8; i++) ctx.fillRect(x - 70 + ((i * 19 + time * 8) % 140), y - 6, 8, 1.5);
+  for (let i = 0; i < 6; i++) { ctx.fillStyle = '#5a3a22'; ctx.fillRect(x - 64 + i * 18, y - 22, 4, 14); }
+  ctx.fillStyle = '#c8a070'; ctx.fillRect(x - 70, y - 26, 104, 6);
+  house(x - 18, y - 26, 84, 34, '#e8d8b8', '#2f8a7a', 18); for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? '#d8232a' : '#fff'; ctx.fillRect(x - 54 + i * 18, y - 52, 10, 16); }
+  ctx.fillStyle = '#2f6fc4'; ctx.fillRect(x + 30, y - 30, 30, 4); line('#777', 2, x + 34, y - 26, x + 34, y - 12);
+  if (t.working) { const k = (time * 0.6) % 1; ellipse(x + 58 + k * 10, y - 34 - Math.sin(k * Math.PI) * 24 + k * 22, 4, 4, '#f2c8a8'); }
+  ellipse(x + 20, y - 6, 4, 4, '#f2c8a8'); ctx.fillStyle = '#d8232a'; ctx.fillRect(x + 16, y - 10, 8, 2);
+  sign(x - 18, y - 84, bname(t));
+};
+DRAW.grosistube = (x, y, t) => { // Stöckli mit Fensterläden, Schaukelstuhl, Teekanne auf dem Dach
+  stdHouse(x, y, t, '#f6ead6', '#9a4a2a'); for (const wx of [-56, 6]) { ctx.fillStyle = '#2f7a4e'; ctx.fillRect(x + wx - 8, y - 46, 6, 18); ctx.fillRect(x + wx + 22, y - 46, 6, 18); }
+  const cx = x - 16, cy = y - 84;
+  ellipse(cx, cy - 14, 20, 14, '#fafafa'); ctx.fillStyle = '#2f6fc4'; for (let i = 0; i < 4; i++) ellipse(cx - 12 + i * 8, cy - 14, 2.5, 2.5, '#2f6fc4');
+  ellipse(cx, cy - 28, 6, 3, '#fafafa'); ellipse(cx, cy - 31, 2.5, 2.5, '#2f6fc4'); line('#fafafa', 4, cx + 18, cy - 14, cx + 30, cy - 24); ctx.strokeStyle = '#fafafa'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx - 20, cy - 14, 7, 1.6, 4.7); ctx.stroke();
+  if (t.working) puffs(cx + 30, cy - 26, true, '255,255,255', 0.5);
+  const rx = x + 52, r = t.working ? Math.sin(time * 2) * 0.15 : 0; ctx.save(); ctx.translate(rx, y - 4); ctx.rotate(r);
+  ctx.strokeStyle = '#6a4020'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -4, 16, 0.3, 2.8); ctx.stroke(); line('#6a4020', 3, -8, -14, -10, -40); line('#6a4020', 3, 8, -14, -10, -14);
+  ellipse(-4, -30, 7, 8, '#c8a0c8'); ellipse(-6, -42, 5, 5, '#f2c8a8'); ellipse(-6, -46, 5, 3, '#e8e8e8'); ctx.restore();
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.familienbeiz = (x, y, t) => { // Gasthaus mit Teller-Schild, Spielecke mit Wippe
+  stdHouse(x, y, t, '#fbf0e0', '#c8433a'); awning(x - 16, y - 34, 70, '#c8433a', '#fff', 7); const cx = x - 16, cy = y - 84;
+  ellipse(cx, cy - 18, 20, 20, '#fafafa'); ellipse(cx, cy - 18, 14, 14, '#f0ece4'); ellipse(cx - 4, cy - 20, 7, 3, '#e8902a'); ellipse(cx + 5, cy - 14, 6, 4, '#e8c040');
+  line('#999', 2, cx - 28, cy - 34, cx - 28, cy - 4); line('#999', 2, cx + 28, cy - 34, cx + 28, cy - 4);
+  const a = t.working ? Math.sin(time * 3) * 0.3 : 0.2, wx = x + 52; ctx.fillStyle = '#f2cf3b'; ctx.beginPath(); ctx.moveTo(wx - 6, y); ctx.lineTo(wx, y - 10); ctx.lineTo(wx + 6, y); ctx.fill();
+  ctx.save(); ctx.translate(wx, y - 10); ctx.rotate(a); ctx.fillStyle = '#d8232a'; ctx.fillRect(-26, -2, 52, 4); ellipse(-22, -8, 4, 5, '#2f6fc4'); ellipse(22, -8, 4, 5, '#2f9a4e'); ctx.restore();
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.heimatwerk = (x, y, t) => { // Chalet-Laden mit Scherenschnitt-Fenster und geschnitzter Holzkuh
+  house(x - 16, y, 98, 58, '#c8945a', '#6a3a1a', 26); win(x - 54, y - 44, 18, 14, t.working); door(x - 22, y, 18, 30, '#4a2a14');
+  ctx.fillStyle = '#fafafa'; ctx.fillRect(x + 4, y - 50, 30, 22); ctx.fillStyle = '#1a1a1a';
+  ctx.fillRect(x + 8, y - 34, 6, 4); ctx.fillRect(x + 16, y - 34, 6, 4); ellipse(x + 14, y - 36, 6, 3, '#1a1a1a'); ctx.beginPath(); ctx.moveTo(x + 26, y - 30); ctx.lineTo(x + 30, y - 46); ctx.lineTo(x + 34, y - 30); ctx.fill();
+  ctx.fillStyle = '#d8232a'; ctx.beginPath(); ctx.arc(x + 19, y - 44, 3, 0, 7); ctx.fill();
+  const cx = x - 16, cy = y - 86, b = t.working ? Math.sin(time * 3) * 2 : 0;
+  ellipse(cx, cy - 14, 18, 10, '#b8844a'); ellipse(cx + 18, cy - 20 + b, 7, 6, '#b8844a'); for (const l of [-10, -3, 6, 12]) ctx.fillRect(cx + l, cy - 6, 3, 8); ctx.fillStyle = '#b8844a'; for (const l of [-10, -3, 6, 12]) ctx.fillRect(cx + l, cy - 6, 3, 8);
+  ellipse(cx - 4, cy - 16, 5, 3, '#6a3a1a'); ellipse(cx + 18, cy - 10 + b, 3, 3, '#f2cf3b'); line('#6a3a1a', 2, cx + 14, cy - 26 + b, cx + 12, cy - 30 + b);
+  sign(x - 16, y - 66, bname(t));
+};
+DRAW.robinsonspielplatz = (x, y, t) => { // Bretterhütte, Seilbahn mit Kind, Hammer-Geräusch
+  ellipse(x, y, 74, 10, 'rgba(0,0,0,.15)');
+  ctx.fillStyle = '#9a6a3a'; for (let i = 0; i < 6; i++) ctx.fillRect(x - 62 + i * 9, y - 40 + (i % 2) * 3, 8, 40 - (i % 2) * 3);
+  ctx.fillStyle = '#6a8a3a'; ctx.beginPath(); ctx.moveTo(x - 68, y - 38); ctx.lineTo(x - 36, y - 56); ctx.lineTo(x - 4, y - 38); ctx.fill();
+  line('#5a3a22', 4, x + 4, y, x + 4, y - 70); line('#5a3a22', 4, x + 70, y, x + 70, y - 40); line('#555', 1.5, x + 4, y - 66, x + 70, y - 38);
+  const k = t.working ? (time * 0.4) % 1 : 0.2, px = x + 4 + k * 66, py = y - 66 + k * 28; line('#555', 1, px, py, px, py + 10); ellipse(px, py + 14, 4, 4, '#f2c8a8'); ctx.fillStyle = '#2f9a4e'; ctx.fillRect(px - 4, py + 18, 8, 10);
+  if (t.working) { ctx.font = '10px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#333'; if (Math.sin(time * 8) > 0.5) ctx.fillText('tock!', x - 36, y - 64); }
+  sign(x - 34, y - 76, bname(t));
+};
+DRAW.geburtstagsfest = (x, y, t) => { // Torte mit flackernden Kerzen, Ballone am Haus
+  stdHouse(x, y, t, '#fdf0f6', '#e870b0'); const cx = x - 16, cy = y - 84;
+  ctx.fillStyle = '#7a4a2a'; ctx.fillRect(cx - 22, cy - 18, 44, 18); ellipse(cx, cy - 18, 22, 4, '#fbe0ec'); for (let i = 0; i < 6; i++) ellipse(cx - 18 + i * 7, cy - 10, 2, 2, ['#d8232a', '#2f6fc4', '#f2cf3b'][i % 3]);
+  for (let i = 0; i < 5; i++) { const px = cx - 14 + i * 7; ctx.fillStyle = ['#e8483b', '#3a6fd8', '#f2cf3b', '#2f8f4e', '#e870b0'][i]; ctx.fillRect(px - 1, cy - 30, 2, 10); if (t.working) ellipse(px, cy - 33 - Math.abs(Math.sin(time * 10 + i)) * 1.5, 1.8, 3, '#ffb02e'); }
+  for (let i = 0; i < 3; i++) { const bx = x + 42 + i * 12, by = y - 70 - i * 8 + Math.sin(time * 2 + i) * 3; line('#888', 1, x + 34, y - 30, bx, by + 9); ellipse(bx, by, 7, 9, ['#d8232a', '#f2cf3b', '#2f6fc4'][i]); }
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.schoggimuseum = (x, y, t) => { // Fabrik mit Schoggi-Tafel auf dem Dach, Schoggi-Brunnen fliesst
+  house(x - 16, y, 104, 58, '#f2e4cc', '#5a3020', 20); for (let i = 0; i < 3; i++) win(x - 58 + i * 24, y - 44, 16, 14, t.working); door(x + 26, y, 18, 30, '#5a3020');
+  const cx = x - 16, cy = y - 80;
+  ctx.fillStyle = '#5a3020'; ctx.fillRect(cx - 26, cy - 22, 44, 22); ctx.fillStyle = '#6a3a24'; for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) ctx.fillRect(cx - 24 + c * 11, cy - 20 + r * 10, 9, 8);
+  ctx.fillStyle = '#c8b8a0'; ctx.fillRect(cx + 18, cy - 24, 16, 24); ctx.fillStyle = '#d8232a'; ctx.fillRect(cx + 18, cy - 16, 16, 6);
+  ctx.fillStyle = '#c0c0c0'; ctx.fillRect(x + 50, y - 40, 4, 40); ellipse(x + 52, y - 40, 10, 3, '#7a4a2a'); ellipse(x + 52, y - 20, 16, 4, '#7a4a2a'); ellipse(x + 52, y - 2, 22, 5, '#7a4a2a');
+  if (t.working) for (let i = 0; i < 4; i++) { const k = (time * 1.5 + i / 4) % 1; ellipse(x + 40 + (i % 2) * 24, y - 38 + k * 18, 1.6, 3, '#6a3a1a'); }
+  sign(x - 16, y - 66, bname(t));
+};
+DRAW.alpfest = (x, y, t) => { // Kuh mit Blumenkranz und grosser Glocke vor einer Alphütte
+  house(x - 32, y, 74, 46, '#a8784a', '#5a3a22', 24); door(x - 32, y, 16, 26, '#4a2a14'); win(x - 60, y - 36, 14, 12, t.working);
+  const kx = x + 36, step = t.working ? Math.sin(time * 4) * 3 : 0;
+  ellipse(kx, y - 18, 22, 12, '#fafafa'); ellipse(kx - 6, y - 20, 8, 6, '#6a3a1a'); ellipse(kx + 10, y - 16, 6, 5, '#6a3a1a');
+  for (const [l, s] of [[-14, 1], [-6, -1], [8, 1], [16, -1]]) line('#555', 3, kx + l, y - 8, kx + l + step * s, y);
+  ellipse(kx + 24, y - 26, 8, 7, '#fafafa'); ellipse(kx + 28, y - 22, 5, 4, '#f2c8b8'); line('#d8c8a0', 2, kx + 20, y - 32, kx + 16, y - 38); line('#d8c8a0', 2, kx + 26, y - 32, kx + 30, y - 38);
+  for (let i = 0; i < 6; i++) ellipse(kx + 18 + i * 3, y - 34 - Math.sin(i) * 2, 2.5, 2.5, ['#d8232a', '#f2cf3b', '#e870b0', '#2f6fc4'][i % 4]);
+  ctx.save(); ctx.translate(kx + 20, y - 18); ctx.rotate(t.working ? Math.sin(time * 6) * 0.3 : 0); ctx.fillStyle = '#c8a040'; ctx.beginPath(); ctx.moveTo(-5, 0); ctx.lineTo(5, 0); ctx.lineTo(7, 12); ctx.lineTo(-7, 12); ctx.fill(); ctx.restore();
+  sign(x - 32, y - 78, bname(t));
+};
+DRAW.landgasthof = (x, y, t) => { // Gasthof mit Wirtshausschild am Arm, Pfanne dampft auf dem Dach
+  stdHouse(x, y, t, '#f8ecd4', '#8a3a2a'); for (const wx of [-56, 6]) { ctx.fillStyle = '#c8102e'; ctx.fillRect(x + wx - 8, y - 46, 6, 18); ctx.fillRect(x + wx + 22, y - 46, 6, 18); }
+  line('#333', 2, x + 33, y - 52, x + 52, y - 52); const sw = t.working ? Math.sin(time * 2) * 0.1 : 0; ctx.save(); ctx.translate(x + 46, y - 52); ctx.rotate(sw);
+  ctx.fillStyle = '#d8a02a'; ctx.beginPath(); ctx.arc(0, 14, 10, 0, 7); ctx.fill(); line('#333', 1, 0, 0, 0, 4); ctx.font = '10px system-ui'; ctx.textAlign = 'center'; ctx.fillText('🍲', 0, 18); ctx.restore();
+  const cx = x - 16, cy = y - 84; ellipse(cx, cy - 6, 26, 6, '#3a3a3a'); ellipse(cx, cy - 9, 22, 4, '#e8c060'); line('#3a3a3a', 4, cx + 26, cy - 6, cx + 46, cy - 12);
+  for (let i = 0; i < 5; i++) ellipse(cx - 14 + i * 7, cy - 10, 3, 2, i % 2 ? '#c8843a' : '#f2d070');
+  if (t.working) puffs(cx, cy - 12, true, '255,255,255', 0.6);
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.confiserie = (x, y, t) => { // feine Confiserie, Pralinen-Schachtel mit Masche, Pralinen hüpfen
+  stdHouse(x, y, t, '#fbf2ea', '#8a6a9a', '#5a3a6a'); awning(x - 16, y - 34, 70, '#8a6a9a', '#fbf2ea', 7); const cx = x - 16, cy = y - 84;
+  ctx.fillStyle = '#e8d0e8'; ctx.fillRect(cx - 26, cy - 14, 52, 14); ctx.fillStyle = '#d8b0d8'; ctx.fillRect(cx - 28, cy - 18, 56, 5);
+  for (let i = 0; i < 5; i++) { const j = t.working ? Math.max(0, Math.sin(time * 5 + i)) * 4 : 0; ellipse(cx - 20 + i * 10, cy - 22 - j, 4.5, 4, ['#5a3020', '#f2e8d0', '#7a4a2a', '#e870b0', '#5a3020'][i]); }
+  ctx.fillStyle = '#c8102e'; ctx.fillRect(cx - 2, cy - 18, 4, 18); ellipse(cx - 6, cy - 32, 6, 4, '#c8102e'); ellipse(cx + 6, cy - 32, 6, 4, '#c8102e');
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.bergstation = (x, y, t) => { // Betonstation mit grossem Seilrad, Gondel fährt ab
+  ctx.fillStyle = '#bfc4c8'; ctx.fillRect(x - 60, y - 50, 90, 50); ctx.fillStyle = '#8a9096'; ctx.fillRect(x - 64, y - 56, 98, 8); win(x - 50, y - 40, 24, 16, t.working); door(x - 6, y, 20, 30, '#4a5a6a');
+  const a = spin(t); ctx.strokeStyle = '#444'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x - 16, y - 70, 14, 0, 7); ctx.stroke(); for (let i = 0; i < 4; i++) line('#444', 1.5, x - 16, y - 70, x - 16 + Math.cos(a + i * 1.57) * 14, y - 70 + Math.sin(a + i * 1.57) * 14);
+  line('#333', 1.5, x - 2, y - 70, x + 80, y - 30); const k = t.working ? (time * 0.15) % 1 : 0.3, gx = x + k * 80, gy = y - 70 + k * 40;
+  line('#333', 1.5, gx, gy, gx, gy + 8); ctx.fillStyle = '#d8232a'; rrect(gx - 8, gy + 8, 16, 14, 3); ctx.fill(); ctx.fillStyle = '#bfe0f5'; ctx.fillRect(gx - 6, gy + 11, 12, 5);
+  for (let i = 0; i < 3; i++) { ctx.fillStyle = ['#2f6fc4', '#f2cf3b', '#d8232a'][i]; rrect(x + 36 + i * 6, y - 40, 4, 40, 2); ctx.fill(); }
+  sign(x - 16, y - 92, bname(t));
+};
+DRAW.flughafen = (x, y, t) => { // Terminal mit Tower, Flugzeug startet
+  ctx.fillStyle = '#d8dee4'; ctx.fillRect(x - 70, y - 30, 100, 30); ctx.fillStyle = '#8fc0e0'; ctx.fillRect(x - 66, y - 26, 92, 12);
+  ctx.fillStyle = '#c8ccd0'; ctx.fillRect(x + 34, y - 74, 12, 74); ctx.fillStyle = '#5a7a9a'; ctx.fillRect(x + 28, y - 86, 24, 14); ctx.fillStyle = t.working ? '#ffd27a' : '#bfe0f5'; ctx.fillRect(x + 30, y - 84, 20, 8);
+  if (t.working && Math.sin(time * 6) > 0) ellipse(x + 40, y - 90, 2.5, 2.5, '#d8232a');
+  const k = t.working ? (time * 0.2) % 1 : 0, px = x - 50 + k * 140, py = y - 40 - k * k * 80; ctx.save(); ctx.translate(px, py); ctx.rotate(-0.3 * k);
+  ellipse(0, 0, 22, 4.5, '#fafafa'); ctx.fillStyle = '#d8232a'; ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(-24, -12); ctx.lineTo(-16, -2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(-22, -9, 4, 1.5);
+  ctx.fillStyle = '#c8ccd0'; ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(4, 10); ctx.lineTo(8, 10); ctx.lineTo(4, 0); ctx.fill(); ctx.restore();
+  sign(x - 20, y - 100, bname(t));
+};
+DRAW.drohnenpost = (x, y, t) => { // gelbes Postgebäude, Drohne mit Paket schwebt, Propeller surren
+  stdHouse(x, y, t, '#fbe85a', '#3a3a3a'); ctx.fillStyle = '#d8232a'; ctx.fillRect(x + 6, y - 22, 28, 12);
+  const hx = x - 16 + (t.working ? Math.sin(time * 0.8) * 30 : 0), hy = y - 108 + Math.sin(time * 3) * 3;
+  ctx.fillStyle = '#3a3a3a'; rrect(hx - 10, hy - 4, 20, 8, 3); ctx.fill(); line('#3a3a3a', 2, hx - 20, hy - 4, hx + 20, hy - 4);
+  for (const s of [-1, 1]) { const w = t.working ? Math.abs(Math.sin(time * 40)) * 9 + 2 : 9; ellipse(hx + s * 20, hy - 6, w, 1.5, 'rgba(80,80,80,.7)'); }
+  line('#666', 1, hx, hy + 4, hx, hy + 12); ctx.fillStyle = '#c8843a'; ctx.fillRect(hx - 7, hy + 12, 14, 11); ctx.fillStyle = '#fbe85a'; ctx.fillRect(hx - 7, hy + 16, 14, 2);
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.programmierschule = (x, y, t) => { // Bildschirm auf dem Dach mit Code-Zeilen, Cursor blinkt
+  stdHouse(x, y, t, '#e8eef4', '#3a4a6a'); const cx = x - 16, cy = y - 84;
+  ctx.fillStyle = '#2a2a2a'; ctx.fillRect(cx - 28, cy - 40, 56, 36); ctx.fillStyle = '#1a2a3a'; ctx.fillRect(cx - 25, cy - 37, 50, 30); ctx.fillStyle = '#5a5a5a'; ctx.fillRect(cx - 4, cy - 4, 8, 4);
+  const n = t.working ? Math.floor(time * 2) % 6 : 5;
+  for (let i = 0; i < 5; i++) { if (i >= n) break; ctx.fillStyle = ['#5ae07a', '#f2cf3b', '#7ab8f0', '#e870b0', '#5ae07a'][i]; ctx.fillRect(cx - 22 + (i % 2) * 6, cy - 34 + i * 5, 18 + (i * 7) % 16, 3); }
+  if (Math.sin(time * 6) > 0) { ctx.fillStyle = '#fff'; ctx.fillRect(cx - 22, cy - 34 + Math.min(n, 4) * 5, 3, 4); }
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.hochhausbau = (x, y, t) => { // Glas-Hochhaus wächst, Kletterkran mit Last
+  const g = t.working ? 0.5 + 0.5 * Math.sin(phase(t) * 0.5) : 1, h = 60 + g * 50;
+  ellipse(x - 10, y, 40, 8, 'rgba(0,0,0,.2)'); ctx.fillStyle = '#8a9aa8'; ctx.fillRect(x - 40, y - h, 50, h);
+  for (let r = 0; r < h / 10 - 1; r++) for (let c = 0; c < 4; c++) { ctx.fillStyle = (r + c) % 3 ? '#a8d0e8' : '#cfe6f4'; ctx.fillRect(x - 37 + c * 12, y - h + 4 + r * 10, 10, 7); }
+  ctx.fillStyle = '#f2cf3b'; ctx.fillRect(x + 20, y - h - 30, 4, h + 30); line('#f2cf3b', 3, x - 20, y - h - 30, x + 62, y - h - 30); line('#e8b030', 1.5, x + 22, y - h - 42, x - 20, y - h - 30); line('#e8b030', 1.5, x + 22, y - h - 42, x + 62, y - h - 30);
+  const kx = x + 34 + (t.working ? Math.sin(time * 0.7) * 20 : 0); line('#333', 1, kx, y - h - 30, kx, y - h + 4); ctx.fillStyle = '#7a7a7a'; ctx.fillRect(kx - 8, y - h + 4, 16, 6);
+  sign(x - 15, y - 20, bname(t));
+};
+DRAW.uhrenboutique = (x, y, t) => { // Boutique mit Riesen-Armbanduhr auf dem Dach, Zeiger laufen
+  stdHouse(x, y, t, '#f4f0ea', '#2a2a3a', '#2a2a3a'); const cx = x - 16, cy = y - 104;
+  ctx.fillStyle = '#e870b0'; ctx.fillRect(cx - 8, cy - 30, 16, 60); ellipse(cx, cy, 18, 18, '#2f6fc4'); ellipse(cx, cy, 14, 14, '#fff');
+  for (let i = 0; i < 12; i++) ellipse(cx + Math.cos(i * 0.524) * 11, cy + Math.sin(i * 0.524) * 11, 1, 1, '#333');
+  const s = t.working ? time : 0; line('#222', 2, cx, cy, cx + Math.sin(s * 0.1) * 7, cy - Math.cos(s * 0.1) * 7); line('#222', 1.5, cx, cy, cx + Math.sin(s * 1.2) * 11, cy - Math.cos(s * 1.2) * 11); line('#d8232a', 1, cx, cy, cx + Math.sin(s * 6) * 12, cy - Math.cos(s * 6) * 12);
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.zirkusschule = (x, y, t) => { // kleines Zelt, Kind jongliert drei Bälle
+  ctx.fillStyle = '#fafafa'; ctx.fillRect(x - 64, y - 34, 76, 34); for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? '#d8232a' : '#fafafa'; ctx.fillRect(x - 64 + i * 13, y - 34, 13, 34); }
+  for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? '#d8232a' : '#f2cf3b'; ctx.beginPath(); ctx.moveTo(x - 26, y - 74); ctx.lineTo(x - 68 + i * 14, y - 34); ctx.lineTo(x - 54 + i * 14, y - 34); ctx.fill(); }
+  line('#555', 2, x - 26, y - 74, x - 26, y - 86); ctx.fillStyle = '#2f6fc4'; ctx.beginPath(); ctx.moveTo(x - 26, y - 86); ctx.lineTo(x - 14, y - 82); ctx.lineTo(x - 26, y - 78); ctx.fill();
+  ctx.fillStyle = '#3a2a1a'; ctx.beginPath(); ctx.arc(x - 26, y, 10, Math.PI, 0); ctx.fill();
+  person(x + 44, y, '#7a4fa3', '#f2cf3b', -1.2);
+  for (let i = 0; i < 3; i++) { const p = (t.working ? time * 1.5 : 0) + i / 3, a = (p % 1) * Math.PI; ellipse(x + 44 + Math.cos(a) * 14, y - 46 - Math.sin(a) * 22, 3, 3, ['#d8232a', '#2f9a4e', '#f2cf3b'][i]); }
+  sign(x - 26, y - 98, bname(t));
+};
+DRAW.landesmuseum = (x, y, t) => { // Schloss mit Türmchen und Zinnen, Taschenlampen-Licht im Fenster
+  ctx.fillStyle = '#e8e0d0'; ctx.fillRect(x - 60, y - 50, 90, 50); for (let i = 0; i < 9; i++) ctx.fillRect(x - 60 + i * 10, y - 56, 6, 6);
+  ctx.fillStyle = '#ddd4c2'; ctx.fillRect(x + 26, y - 80, 24, 80); ctx.fillStyle = '#5a6a7a'; ctx.beginPath(); ctx.moveTo(x + 22, y - 80); ctx.lineTo(x + 38, y - 106); ctx.lineTo(x + 54, y - 80); ctx.fill();
+  line('#555', 1.5, x + 38, y - 106, x + 38, y - 116); ctx.fillStyle = '#d8232a'; ctx.fillRect(x + 38, y - 116, 10, 7); ctx.fillStyle = '#fff'; ctx.fillRect(x + 42, y - 115, 2, 5); ctx.fillRect(x + 40, y - 113, 6, 1.5);
+  ctx.fillStyle = '#4a3a2a'; ctx.beginPath(); ctx.arc(x - 16, y - 16, 10, Math.PI, 0); ctx.lineTo(x - 6, y); ctx.lineTo(x - 26, y); ctx.fill();
+  for (const wx of [-52, 8]) { ctx.fillStyle = '#3a3a4a'; ctx.beginPath(); ctx.arc(wx + x + 8, y - 34, 7, Math.PI, 0); ctx.lineTo(x + wx + 15, y - 22); ctx.lineTo(x + wx + 1, y - 22); ctx.fill(); }
+  if (t.working) { const k = Math.sin(time * 1.5), lx = x - 44 + (k > 0 ? 60 : 0); ctx.fillStyle = 'rgba(255,240,160,.7)'; ctx.beginPath(); ctx.moveTo(lx, y - 30); ctx.lineTo(lx - 6 + k * 4, y - 40); ctx.lineTo(lx + 6 + k * 4, y - 40); ctx.fill(); }
+  ellipse(x + 38, y - 60, 5, 5, '#3a3a4a');
+  sign(x - 16, y - 66, bname(t));
+};
+DRAW.sprachschule = (x, y, t) => { // vier Sprechblasen auf dem Dach: Grüezi, Bonjour, Buongiorno, Allegra
+  stdHouse(x, y, t, '#f0f4ee', '#d8232a'); const cx = x - 16, cy = y - 84;
+  const w = ['Grüezi', 'Bonjour', 'Buongiorno', 'Allegra'], i = t.working ? Math.floor(time * 0.8) % 4 : 0;
+  ctx.font = '800 9px system-ui'; const tw = ctx.measureText(w[i]).width + 12;
+  ctx.fillStyle = '#fff'; rrect(cx - tw / 2, cy - 36, tw, 18, 8); ctx.fill(); ctx.beginPath(); ctx.moveTo(cx - 4, cy - 18); ctx.lineTo(cx + 2, cy - 10); ctx.lineTo(cx + 6, cy - 18); ctx.fill();
+  ctx.fillStyle = ['#d8232a', '#2f6fc4', '#2f9a4e', '#7a4fa3'][i]; ctx.textAlign = 'center'; ctx.fillText(w[i], cx, cy - 24);
+  ellipse(x + 42, y - 50, 14, 14, '#4a90d0'); ctx.fillStyle = '#5aa83a'; ellipse(x + 38 + Math.sin(time * 0.5) * 3, y - 54, 6, 4, '#5aa83a'); ellipse(x + 46 + Math.sin(time * 0.5) * 3, y - 44, 5, 4, '#5aa83a'); ctx.fillStyle = '#8a6a3a'; ctx.fillRect(x + 40, y - 36, 4, 36);
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.seifensiederei = (x, y, t) => { // Seifenstücke gestapelt, Seifenblasen schweben
+  stdHouse(x, y, t, '#f4f8f4', '#6aa89a'); const cx = x - 16, cy = y - 84;
+  [['#f2e8d0', -14, 0], ['#d8c8e8', 14, 0], ['#c8e8c8', 0, 1]].forEach(([c, dx, r]) => { ctx.fillStyle = c; rrect(cx + dx - 13, cy - 12 - r * 12, 26, 12, 3); ctx.fill(); });
+  for (let i = 0; i < 5; i++) { const k = ((t.working ? time * 0.4 : 0.3) + i / 5) % 1, bx = cx - 20 + i * 12 + Math.sin(k * 6 + i) * 6, by = cy - 30 - k * 60; ctx.strokeStyle = `hsla(${i * 60},70%,70%,${1 - k})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(bx, by, 4 + i % 3, 0, 7); ctx.stroke(); }
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.biogasanlage = (x, y, t) => { // runder Tank mit grüner Kuppel, Flamme brennt
+  ellipse(x - 10, y, 56, 9, 'rgba(0,0,0,.2)'); ctx.fillStyle = '#8a9a7a'; ctx.fillRect(x - 54, y - 36, 80, 36); ellipse(x - 14, y, 40, 6, '#7a8a6a');
+  const g = t.working ? 1 + Math.sin(time * 1.5) * 0.06 : 1; ctx.fillStyle = '#5aa83a'; ctx.beginPath(); ctx.ellipse(x - 14, y - 36, 42, 26 * g, 0, Math.PI, 0); ctx.fill();
+  line('#666', 3, x + 26, y - 20, x + 46, y - 20, x + 46, y - 50); ctx.fillStyle = '#555'; ctx.fillRect(x + 42, y - 54, 8, 4);
+  if (t.working) { ellipse(x + 46, y - 60 - Math.abs(Math.sin(time * 9)) * 2, 4, 7, '#3a8ae8'); ellipse(x + 46, y - 58, 2.5, 4, '#bfe0ff'); }
+  for (let i = 0; i < 3; i++) ellipse(x + 50 + i * 8, y - 4, 7, 5, '#c8e0a0');
+  sign(x - 14, y - 22, bname(t));
+};
+DRAW.gipfelfest = (x, y, t) => { // Berggipfel mit Schnee, Gipfelkreuz, Fahne und Feuerwerk
+  ellipse(x, y, 76, 10, 'rgba(0,0,0,.2)');
+  ctx.fillStyle = '#8a8a90'; ctx.beginPath(); ctx.moveTo(x - 74, y); ctx.lineTo(x - 10, y - 110); ctx.lineTo(x + 20, y - 70); ctx.lineTo(x + 40, y - 86); ctx.lineTo(x + 76, y); ctx.fill();
+  ctx.fillStyle = '#fafafa'; ctx.beginPath(); ctx.moveTo(x - 30, y - 76); ctx.lineTo(x - 10, y - 110); ctx.lineTo(x + 10, y - 82); ctx.lineTo(x, y - 86); ctx.lineTo(x - 12, y - 78); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x + 28, y - 72); ctx.lineTo(x + 40, y - 86); ctx.lineTo(x + 50, y - 68); ctx.fill();
+  line('#6a4020', 3, x - 10, y - 110, x - 10, y - 134); line('#6a4020', 3, x - 18, y - 126, x - 2, y - 126);
+  const f = (time * 0.5 + t.id * 0.3) % 1; if (t.working && f < 0.5) for (const [fx, fy, h] of [[x - 50, y - 120, 0], [x + 40, y - 126, 120]]) { const r = f * 50; for (let i = 0; i < 12; i++) ellipse(fx + Math.cos(i * 0.52) * r, fy + Math.sin(i * 0.52) * r, 1.8, 1.8, `hsla(${h + i * 30},90%,60%,${1 - f * 2})`); }
+  ctx.fillStyle = '#d8232a'; ctx.fillRect(x + 54, y - 30, 22, 16); ctx.fillStyle = '#fff'; ctx.fillRect(x + 63, y - 27, 4, 10); ctx.fillRect(x + 60, y - 24, 10, 4); line('#555', 2, x + 54, y, x + 54, y - 30);
+  sign(x - 10, y - 40, bname(t));
+};
+DRAW.strahlerhuette = (x, y, t) => { // Steinhütte, Felsen mit funkelnden Kristallen
+  house(x - 30, y, 70, 44, '#a8a49a', '#5a5a5a', 18); door(x - 30, y, 16, 26, '#4a3a2a'); win(x - 56, y - 34, 12, 10, t.working);
+  ctx.fillStyle = '#7a7a76'; ctx.beginPath(); ctx.moveTo(x + 10, y); ctx.lineTo(x + 24, y - 40); ctx.lineTo(x + 60, y - 48); ctx.lineTo(x + 78, y); ctx.fill();
+  for (const [kx, ky, h, a] of [[x + 36, y - 22, 26, -0.3], [x + 46, y - 24, 32, 0], [x + 56, y - 20, 22, 0.35]]) { ctx.save(); ctx.translate(kx, ky); ctx.rotate(a); ctx.fillStyle = 'rgba(230,240,255,.9)'; ctx.beginPath(); ctx.moveTo(-5, 0); ctx.lineTo(-5, -h + 8); ctx.lineTo(0, -h); ctx.lineTo(5, -h + 8); ctx.lineTo(5, 0); ctx.fill(); ctx.fillStyle = 'rgba(180,200,230,.7)'; ctx.fillRect(0, -h + 8, 5, h - 8); ctx.restore(); }
+  if (t.working) { const s = Math.abs(Math.sin(time * 3)); ctx.fillStyle = `rgba(255,255,255,${s})`; ctx.font = '12px system-ui'; ctx.textAlign = 'center'; ctx.fillText('✨', x + 46, y - 60); }
+  line('#7a5a3a', 2, x - 70, y, x - 62, y - 30); ctx.fillStyle = '#555'; ctx.fillRect(x - 66, y - 34, 10, 4);
+  sign(x - 30, y - 74, bname(t));
+};
+DRAW.toepferei = (x, y, t) => { // Töpferscheibe dreht, Sparschwein auf dem Dach
+  stdHouse(x, y, t, '#f4e6d4', '#b85a3a'); const cx = x - 16, cy = y - 84;
+  ellipse(cx, cy - 16, 20, 14, '#f2a0b0'); ellipse(cx + 18, cy - 18, 7, 6, '#f2a0b0'); ellipse(cx + 21, cy - 18, 3, 2.5, '#e88098'); ellipse(cx + 14, cy - 22, 1.3, 1.3, '#222');
+  ctx.fillStyle = '#f2a0b0'; for (const l of [-12, -4, 6, 12]) ctx.fillRect(cx + l, cy - 6, 4, 6); ctx.fillStyle = '#5a3a3a'; ctx.fillRect(cx - 4, cy - 30, 10, 2);
+  ctx.strokeStyle = '#e88098'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx - 22, cy - 18, 4, 0, 5); ctx.stroke();
+  if (t.working) { const k = (time * 0.8) % 1; ellipse(cx + 1, cy - 40 + k * 10, 4, 4 * Math.abs(Math.cos(k * 8)), '#e8c35a'); }
+  const wx = x + 50; ctx.fillStyle = '#7a5a3a'; ctx.fillRect(wx - 3, y - 18, 6, 18); ctx.save(); ctx.translate(wx, y - 20); ctx.scale(1, 0.35); ellipse(0, 0, 16, 16, '#8a6a4a'); const a = spin(t) * 4; line('#6a4a2a', 2, Math.cos(a) * 14, Math.sin(a) * 14, -Math.cos(a) * 14, -Math.sin(a) * 14); ctx.restore();
+  ctx.fillStyle = '#b8744a'; ctx.beginPath(); ctx.moveTo(wx - 8, y - 22); ctx.quadraticCurveTo(wx - 12, y - 32, wx - 5, y - 38); ctx.lineTo(wx + 5, y - 38); ctx.quadraticCurveTo(wx + 12, y - 32, wx + 8, y - 22); ctx.fill();
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.thermalbad = (x, y, t) => { // Badehaus, warmes Becken draussen dampft
+  house(x - 30, y, 76, 52, '#ece8e0', '#4a7a9a', 18); win(x - 58, y - 40, 16, 14, t.working); door(x - 24, y, 16, 28, '#4a6a8a');
+  ctx.fillStyle = '#9a9a96'; rrect(x + 6, y - 18, 70, 20, 6); ctx.fill(); ctx.fillStyle = '#6ac8d8'; rrect(x + 10, y - 15, 62, 14, 5); ctx.fill();
+  ellipse(x + 30, y - 12, 4, 4, '#f2c8a8'); ellipse(x + 50, y - 12, 4, 4, '#f2c8a8'); ctx.fillStyle = '#d8232a'; ctx.fillRect(x + 46, y - 17, 8, 2);
+  for (let i = 0; i < 5; i++) { const k = ((t.working ? time * 0.4 : 0.5) + i / 5) % 1; ellipse(x + 14 + i * 13 + Math.sin(k * 6 + i) * 4, y - 20 - k * 40, 4 + k * 4, 4 + k * 3, `rgba(255,255,255,${0.6 - k * 0.6})`); }
+  ctx.font = '14px system-ui'; ctx.textAlign = 'center'; ctx.fillText('♨️', x - 30, y - 74);
+  sign(x - 30, y - 60, bname(t));
+};
+DRAW.protonenklinik = (x, y, t) => { // moderne Klinik mit Ringbeschleuniger auf dem Dach, Teilchen kreisen
+  house(x - 16, y, 104, 56, '#f2f4f6', '#8a9aaa', 12); for (let i = 0; i < 4; i++) win(x - 60 + i * 22, y - 44, 16, 14, t.working); door(x - 16, y, 20, 26, '#5a7a9a');
+  ctx.fillStyle = '#fff'; ctx.fillRect(x + 24, y - 30, 20, 20); ctx.fillStyle = '#d8232a'; ctx.fillRect(x + 31, y - 27, 6, 14); ctx.fillRect(x + 27, y - 23, 14, 6);
+  const cx = x - 16, cy = y - 84; ctx.save(); ctx.translate(cx, cy); ctx.scale(1, 0.4); ctx.strokeStyle = '#6a7a8a'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(0, 0, 28, 0, 7); ctx.stroke(); ctx.restore();
+  if (t.working) for (let i = 0; i < 3; i++) { const a = time * 4 + i * 2.1; ellipse(cx + Math.cos(a) * 28, cy + Math.sin(a) * 11, 2.5, 2.5, '#5ae0ff'); }
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.murmelwerkstatt = (x, y, t) => { // Glasofen glüht, Murmeln rollen eine Bahn hinunter
+  stdHouse(x, y, t, '#eef4f4', '#3a8a8a'); chimney(x + 22, y - 72, 20, t.working, '230,200,170');
+  ctx.fillStyle = t.working ? '#ff8a2a' : '#a85a2a'; ctx.beginPath(); ctx.arc(x - 16, y - 30, 8, Math.PI, 0); ctx.fill();
+  const cx = x - 16, cy = y - 82; line('#8a5a32', 3, cx - 30, cy - 40, cx + 20, cy - 26); line('#8a5a32', 3, cx + 20, cy - 20, cx - 24, cy - 6);
+  for (let i = 0; i < 4; i++) { const k = ((t.working ? time * 0.4 : 0) + i / 4) % 1, c = `hsl(${i * 90 + 20},70%,55%)`; if (k < 0.5) ellipse(cx - 28 + k * 2 * 48, cy - 44 + k * 2 * 14, 4, 4, c); else ellipse(cx + 20 - (k - 0.5) * 2 * 44, cy - 24 + (k - 0.5) * 2 * 14, 4, 4, c); }
+  sign(x - 16, y - 64, bname(t));
+};
+DRAW.modellbahnbau = (x, y, t) => { // Tisch mit Mini-Landschaft: Berg, Gleis-Oval, Zügli fährt
+  ellipse(x, y, 72, 9, 'rgba(0,0,0,.2)'); ctx.fillStyle = '#8a5a32'; ctx.fillRect(x - 66, y - 34, 132, 8); for (const l of [-60, 56]) ctx.fillRect(x + l, y - 26, 6, 26);
+  ctx.fillStyle = '#7ab84a'; ctx.fillRect(x - 64, y - 40, 128, 6);
+  ctx.fillStyle = '#9a9a96'; ctx.beginPath(); ctx.moveTo(x - 50, y - 40); ctx.lineTo(x - 26, y - 76); ctx.lineTo(x - 4, y - 40); ctx.fill(); ctx.fillStyle = '#fafafa'; ctx.beginPath(); ctx.moveTo(x - 32, y - 66); ctx.lineTo(x - 26, y - 76); ctx.lineTo(x - 20, y - 66); ctx.fill();
+  ctx.save(); ctx.translate(x + 26, y - 46); ctx.scale(1, 0.3); ctx.strokeStyle = '#6a6a66'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, 30, 0, 7); ctx.stroke(); ctx.restore();
+  const a = t.working ? time * 1.2 : 0; for (let i = 0; i < 3; i++) { const w = a - i * 0.35, px = x + 26 + Math.cos(w) * 30, py = y - 46 + Math.sin(w) * 9; ctx.fillStyle = i ? '#2f6fc4' : '#d8232a'; ctx.fillRect(px - 5, py - 7, 10, 7); }
+  for (let i = 0; i < 3; i++) { ctx.fillStyle = '#2f7a3e'; ctx.beginPath(); ctx.moveTo(x + 52 - i * 4, y - 40); ctx.lineTo(x + 56 - i * 4, y - 54); ctx.lineTo(x + 60 - i * 4, y - 40); ctx.fill(); }
+  sign(x, y - 14, bname(t));
+};
+DRAW.taschenturm = (x, y, t) => { // Turm aus gestapelten bunten Containern, Tasche am Kran
+  const cs = ['#2f6fc4', '#d8232a', '#2f9a4e', '#f2a81a', '#7a4fa3', '#1fa39a', '#d8232a'];
+  for (let i = 0; i < 7; i++) { ctx.fillStyle = cs[i]; ctx.fillRect(x - 30 + (i % 2) * 4, y - 14 - i * 14, 40, 13); ctx.fillStyle = 'rgba(0,0,0,.2)'; for (let j = 1; j < 7; j++) ctx.fillRect(x - 30 + (i % 2) * 4 + j * 6, y - 14 - i * 14, 1, 13); }
+  ctx.fillStyle = '#555'; ctx.fillRect(x - 28, y - 112, 40, 6); line('#555', 1, x - 8, y - 112, x - 8, y - 120);
+  const k = t.working ? Math.sin(time * 1.5) : 0, bx = x + 40, by = y - 60 + k * 20; line('#666', 3, x + 12, y - 106, x + 56, y - 106); line('#333', 1, bx, y - 106, bx, by);
+  ctx.fillStyle = '#5a8a3a'; rrect(bx - 10, by, 20, 16, 3); ctx.fill(); ctx.fillStyle = '#d8b030'; ctx.fillRect(bx - 10, by + 5, 20, 3); ctx.strokeStyle = '#222'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(bx, by, 6, Math.PI, 0); ctx.stroke();
+  sign(x - 10, y + 6, bname(t));
+};
+Object.assign(HGT, { chindsgi: 140, seebad: 96, grosistube: 126, familienbeiz: 126, heimatwerk: 120, robinsonspielplatz: 90, geburtstagsfest: 120, schoggimuseum: 112, alpfest: 90, landgasthof: 110, confiserie: 120, bergstation: 100, flughafen: 112, drohnenpost: 124, programmierschule: 126, hochhausbau: 150, uhrenboutique: 140, zirkusschule: 104, landesmuseum: 120, sprachschule: 122, seifensiederei: 140, biogasanlage: 80, gipfelfest: 140, strahlerhuette: 90, toepferei: 128, thermalbad: 90, protonenklinik: 104, murmelwerkstatt: 130, modellbahnbau: 80, taschenturm: 124 });
 const topOf = t => { const p = pos(t); return p.y - (HGT[t.type] || 110); };
 
 // Werkzeuge am Spieler: Transport immer, Ernte-Werkzeug nur während des Erntens
