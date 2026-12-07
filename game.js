@@ -1121,6 +1121,8 @@ function hud() {
     st = Object.keys(d.in).map(k => `${ITEMS[k].icon} ${t.inS[k] || 0}/${d.in[k]}`).join(' + ') + ` → ${ITEMS[d.item].icon} ${t.out}` + (t.working ? $t` ⚙️ arbeitet` : '');
   } else st = { haendler: $t`Komm mit vollen Taschen – du bekommst Geldscheine!`, laden: $t`Hier kannst du einkaufen.`, hof: $t`Dein Zuhause.` }[t.type] || '';
   const w = t.warn ? `<div class="warn">❗ ${esc(t.warn)}</div>` : '';
+  const toKetten = () => { planView = 'ketten'; openPlan(); }; // Händler: direkt zu den Ketten im Cockpit (was wird verkauft?)
+  if (t.type === 'haendler') return set(`<div><b>${d.icon || ''} ${d.name}</b><div>${st}</div>${w}</div><button>${$t`🔗 Ketten`}</button><button>ℹ️</button>`, toKetten, () => showInfo(t));
   set(`<div><b>${d.icon || ''} ${d.name}</b><div>${st}</div>${w}</div><button>${$t`ℹ️ Wie geht das?`}</button>`, () => showInfo(t));
 }
 
