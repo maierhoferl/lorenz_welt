@@ -912,7 +912,8 @@ let toastKeys = {};
 function toast(msg, key, soft) {
   if (key) { if (toastKeys[key] > time) return; toastKeys[key] = time + 10; }
   const d = document.createElement('div'); d.textContent = msg; if (soft) d.className = 'soft'; $('#toast').append(d);
-  setTimeout(() => d.remove(), 10000);
+  while ($('#toast').children.length > 2) $('#toast').firstChild.remove(); // höchstens 2 Hinweise gleichzeitig
+  setTimeout(() => d.remove(), 4000);
 }
 // Meldungen sitzen über der Info-Leiste unten; deren Höhe wechselt (ein-/ausgeblendet, umgebrochen)
 new ResizeObserver(() => { const px = $('#prox'); document.documentElement.style.setProperty('--proxh', px.hidden ? '0px' : px.offsetHeight + 10 + 'px'); }).observe($('#prox'));
