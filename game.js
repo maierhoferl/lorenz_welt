@@ -1523,7 +1523,7 @@ function openPlan(tipsOnly) { // tipsOnly: nur die Tipp-Liste neu (1×/s), Rest 
     const full = cnt[k] * d.n / d.time * 60, uk = u[k] ?? 1; // läuft langsamer (Zutat fehlt): echt/möglich
     const rate = on ? `${r(full * uk)}${uk < 0.95 ? '/' + r(full) : ''} ${ITEMS[d.item].icon}/min${k === 'feld' && guelleOn() ? ' 💩×2' : ''}` : $t`${d.price} Fr. im Laden`;
     const extra = Object.keys(d.in || {}).filter(it => !vis.some(m => THINGS[m].item === it)).map(it => ITEMS[it].icon).join(''); // Zutaten aus anderen Reitern
-    const awayF = types.filter(f => cnt[f] && !vis.includes(f) && THINGS[f].in?.[d.item]), away = [...new Set(awayF.map(f => THINGS[f].icon))].join(''); // ponytail: nur gebaute Abnehmer, sonst zu viele Symbole (Mehl)
+    const awayF = types.filter(f => cnt[f] && !vis.includes(f) && THINGS[f].in?.[d.item]), away = [...new Map(awayF.map(f => [THINGS[f].icon, catOf(f)]))].map(([ic, c]) => `<tspan data-goto="${c}" style="cursor:pointer">${ic}</tspan>`).join(''); // Antippen: zu dessen Reiter springen // ponytail: nur gebaute Abnehmer, sonst zu viele Symbole (Mehl)
     const sell = !types.some(f => THINGS[f].in?.[d.item] && cnt[f]) ? `→ 💰${on ? ' ' + (d.kind === 'factory' && G.tools.spedition ? '🚚' : '🎒') : ''}` : '';
     nodes += `<g data-k="${k}" style="cursor:pointer" opacity="${on ? 1 : 0.45}"><rect x="${p.x}" y="${p.y}" width="${NW}" height="${NH}" rx="12" fill="${on ? '#fff' : '#eee'}" stroke="${warn ? '#d23b2b' : on ? '#a8743f' : '#bbb'}" stroke-width="${warn ? 3 : 2}" ${on ? '' : 'stroke-dasharray="5 4"'}/>
       <text data-fit="${NW - 20}" x="${p.x + 10}" y="${p.y + 24}" font-size="15" font-weight="800">${d.icon} ${d.name}${cnt[k] ? ' ×' + cnt[k] : ''}</text>
@@ -1551,6 +1551,7 @@ function openPlan(tipsOnly) { // tipsOnly: nur die Tipp-Liste neu (1×/s), Rest 
   el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { planView = 'ketten'; planCat = b.dataset.go; openPlan(); });
   el.querySelectorAll('.chart').forEach(c => c.querySelectorAll('.hit').forEach(r => r.onpointerenter = r.onclick = () => { c.querySelector('.val').textContent = r.dataset.v; })); // Antippen/Hovern: Wert oben anzeigen
   el.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { planCat = b.dataset.cat; openPlan(); });
+  el.querySelectorAll('[data-goto]').forEach(t => t.onclick = () => { planCat = t.dataset.goto; openPlan(); });
   bindTips(el);
   centerTab(el);
   let focus = null; // Antippen: Zulieferer und Abnehmer bleiben hell, der Rest wird blass
