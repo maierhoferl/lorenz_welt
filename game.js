@@ -1216,7 +1216,7 @@ function shopList() {
     if (!avail(k)) continue;
     const free = freeSlot(d.area) >= 0;
     tabs[d.kind === 'grow' ? 0 : 1].push({
-      cat: catOf(k), depth: depth(d.item), icon: d.icon, name: d.name, price: d.price, info: d.info, neu: !G.things.some(t => t.type === k),
+      cat: catOf(k), depth: depth(d.item), icon: d.icon, name: d.name, price: d.price, info: d.info, neu: !G.things.some(t => t.type === k), have: G.things.filter(t => t.type === k).length,
       desc: (d.kind === 'grow' ? $t`Gibt ${d.n} ${ITEMS[d.item].icon} alle ${d.time} s` : recipe(d)) + ` · 1 ${ITEMS[d.item].icon} = ${ITEMS[d.item].price} ${$t`Fr.`}`, // Wert der Ware beim Händler
       note: free ? $t`kommt auf: ${AREAS[d.area].name}` : $t`⚠️ Kein Platz – kauf mehr Land!`, can: free,
       buy: () => {
@@ -1234,7 +1234,7 @@ function shopList() {
     if (G.land < (line.land || 0)) continue;
     const lv = G.tools[k], next = line.levels[lv + 1];
     // Spediteur: zusätzliches Fahrzeug kaufen ist ein eigener Eintrag, getrennt vom Upgrade auf die nächste Stufe
-    if (lv && k === 'spedition') tabs[2].push({ icon: '🚛', name: $t`Noch ein ${line.levels[lv].name}`, price: line.levels[lv].price, info: line.levels[lv].info, can: true,
+    if (lv && k === 'spedition') tabs[2].push({ icon: '🚛', name: $t`Noch ein ${line.levels[lv].name}`, price: line.levels[lv].price, info: line.levels[lv].info, can: true, have: truckCount(),
       desc: $t`${line.name} · du hast ${truckCount()} Fahrzeuge`, note: $t`fährt zusätzlich und holt noch mehr Waren ab`,
       buy: () => { G.lkw = (G.lkw || 0) + 1; toast($t`🚛 Du hast jetzt ${truckCount()} Fahrzeuge!`); } });
     if (!next) { tabs[2].push({ icon: line.icon, name: `${line.name}: ${line.levels[lv].name}`, desc: $t`Beste Stufe erreicht! 🏆`, info: line.levels[lv].info, can: false, price: 0 }); continue; }
@@ -1249,7 +1249,7 @@ function shopList() {
   }
   if (G.land >= DECOS.filiale.land) { // Händler-Zweigstelle: Lastwagen verkaufen beim nächsten Händler und parken dort
     const d = DECOS.filiale, n = decoCount('filiale'), full = n >= filMax(), busy = !!G.carry;
-    tabs[2].push({ icon: d.icon, name: d.name, price: d.price + n * 25000, info: d.info, can: !full && !busy, neu: !n,
+    tabs[2].push({ icon: d.icon, name: d.name, price: d.price + n * 25000, info: d.info, can: !full && !busy, neu: !n, have: n,
       desc: $t`Du stellst sie hin, wo du willst – auch auf leere Bauplätze. Sie bekommt eine eigene Strasse, und deine Lastwagen verkaufen beim nächsten Händler`,
       note: full ? $t`✅ Schon gekauft` : busy ? $t`Stell zuerst ${DECOS[G.carry].name} ab` : n ? $t`Hast du schon ${n}×` : '',
       buy: () => buyDeco('filiale') });
@@ -1271,7 +1271,7 @@ function shopList() {
   for (const [k, d] of Object.entries(DECOS)) {
     if (d.land) continue; // Zweigstelle: steht bei den Werkzeugen
     const full = d.max && decoCount(k) >= d.max, busy = d.where === 'land' && G.carry;
-    tabs[4].push({ icon: d.icon, name: d.name, price: d.price, info: d.info, can: !full && !busy, neu: !decoCount(k),
+    tabs[4].push({ icon: d.icon, name: d.name, price: d.price, info: d.info, can: !full && !busy, neu: !decoCount(k), have: decoCount(k),
       desc: { land: $t`Du stellst es hin, wo du willst`, see: $t`Schwimmt auf dem See`, luft: $t`Fliegt über deine Welt`, berg: $t`Fährt in die Berge` }[d.where],
       note: full ? $t`✅ Schon gekauft` : busy ? $t`Stell zuerst ${DECOS[G.carry].name} ab` : decoCount(k) ? $t`Hast du schon ${decoCount(k)}×` : '',
       buy: () => buyDeco(k) });
@@ -1307,7 +1307,7 @@ function openShop() {
     const w = norm(shopQ).split(/\s+/).filter(Boolean);
     const R = w.length ? tabs.flat().filter(it => { const h = norm(`${it.name} ${it.desc} ${it.note || ''}`); return w.every(x => h.includes(x)); }) : L;
     el.querySelectorAll('.tabs').forEach(t => t.hidden = !!w.length);
-    body.innerHTML = R.length ? `<div class="cards">${R.map((it, i) => `<div class="card"><div class="ic">${it.icon}${it.neu ? `<span class="neu">${$t`Neu`}</span>` : ''}</div><b>${it.name}</b><small>${it.desc}</small>${it.note ? `<small>${it.note}</small>` : ''}
+    body.innerHTML = R.length ? `<div class="cards">${R.map((it, i) => `<div class="card">${it.have ? `<span class="have" title="${$t`Hast du schon ${it.have}×`}">${it.have}×</span>` : ''}<div class="ic">${it.icon}${it.neu ? `<span class="neu">${$t`Neu`}</span>` : ''}</div><b>${it.name}</b><small>${it.desc}</small>${it.note ? `<small>${it.note}</small>` : ''}
     <div class="more" hidden>${it.info}</div>
     <div class="row">${it.price ? `<span class="price">${it.price} ${$t`Fr.`}</span>` : '<span class="price"></span>'}<button class="i" data-info="${i}">ℹ️</button>${it.cat ? `<button class="i" data-kette="${i}" title="${$t`Zur Kette`}">🔗</button>` : ''}${it.buy ? `<button class="k" data-buy="${i}" data-price="${it.price}" ${it.can ? 'data-can' : ''} ${!it.can || G.money < it.price ? 'disabled' : ''}>${$t`Kaufen`}</button>` : ''}</div></div>`).join('')}</div>` : `<p class="nodata">${$t`Nichts gefunden 🤷`}</p>`;
     body.querySelectorAll('[data-info]').forEach(b => b.onclick = () => { const m = b.closest('.card').querySelector('.more'); m.hidden = !m.hidden; });
