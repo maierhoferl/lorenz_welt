@@ -127,6 +127,7 @@ var TR = {
     '{} {} – Wusstest du?': '{} {} – Lo sapevi?', 'Verstanden!': 'Capito!',
     'Gibt {} {} alle {} s': 'Dà {} {} ogni {} s', 'kommt auf: {}': 'va in: {}',
     '⚠️ Kein Platz – kauf mehr Land!': '⚠️ Niente posto – compra più terreno!', '{} steht jetzt auf: {}': '{} adesso è in: {}',
+    '{} wird gebaut …': '{} in costruzione …', '{} ist fertig!': '{} è pronto!', '👆 Tippen zum Überspringen': '👆 Tocca per saltare',
     '🎉 Neues Rezept freigeschaltet: {} – schau im Laden bei 🏭 Gebäude!': '🎉 Nuova ricetta sbloccata: {} – guarda nel negozio sotto 🏭 Edifici!',
     'Noch ein {}': 'Ancora un {}', '{} · du hast {} Fahrzeuge': '{} · hai {} veicoli',
     'fährt zusätzlich und holt noch mehr Waren ab': 'viaggia in più e prende ancora più merci',

@@ -127,6 +127,7 @@ var TR = {
     '{} {} – Wusstest du?': '{} {} – Le savais-tu ?', 'Verstanden!': 'Compris !',
     'Gibt {} {} alle {} s': 'Donne {} {} toutes les {} s', 'kommt auf: {}': 'va dans : {}',
     '⚠️ Kein Platz – kauf mehr Land!': '⚠️ Pas de place – achète plus de terrain !', '{} steht jetzt auf: {}': '{} est maintenant dans : {}',
+    '{} wird gebaut …': '{} en construction …', '{} ist fertig!': '{} est terminé !', '👆 Tippen zum Überspringen': '👆 Touche pour passer',
     '🎉 Neues Rezept freigeschaltet: {} – schau im Laden bei 🏭 Gebäude!': '🎉 Nouvelle recette débloquée : {} – regarde au magasin sous 🏭 Bâtiments !',
     'Noch ein {}': 'Encore un {}', '{} · du hast {} Fahrzeuge': '{} · tu as {} véhicules',
     'fährt zusätzlich und holt noch mehr Waren ab': 'roule en plus et va chercher encore plus de marchandises',

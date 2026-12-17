@@ -127,6 +127,7 @@ var TR = {
     '{} {} – Wusstest du?': '{} {} – Did you know?', 'Verstanden!': 'Got it!',
     'Gibt {} {} alle {} s': 'Gives {} {} every {} s', 'kommt auf: {}': 'goes to: {}',
     '⚠️ Kein Platz – kauf mehr Land!': '⚠️ No room – buy more land!', '{} steht jetzt auf: {}': '{} is now in: {}',
+    '{} wird gebaut …': 'Building {} …', '{} ist fertig!': '{} is ready!', '👆 Tippen zum Überspringen': '👆 Tap to skip',
     '🎉 Neues Rezept freigeschaltet: {} – schau im Laden bei 🏭 Gebäude!': '🎉 New recipe unlocked: {} – look in the shop under 🏭 Buildings!',
     'Noch ein {}': 'Another {}', '{} · du hast {} Fahrzeuge': '{} · you have {} vehicles',
     'fährt zusätzlich und holt noch mehr Waren ab': 'drives as well and picks up even more goods',
