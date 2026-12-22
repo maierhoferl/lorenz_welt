@@ -609,13 +609,15 @@ function cowMove(t, dt) {
 // Waren fliessen automatisch zu Gebäuden, die sie brauchen (aus Lagern von Feldern/Bäumen/Kühen und anderen Gebäuden)
 const FLY_MAX = 200; // ponytail: feste Grenze (Anzahl Dinge), ab der keine Waren mehr fliegen
 function transfers() {
+  const src = {}; // Ware → Lieferanten mit Vorrat, einmal je Runde
+  for (const s of G.things) { const sd = THINGS[s.type]; if ((sd.kind === 'grow' ? s.store : s.out) > 0) (src[sd.item] ??= []).push(s); }
   for (const f of G.things) {
     const d = THINGS[f.type]; if (d.kind !== 'factory') continue;
     for (const it in d.in) {
       if ((f.inS[it] || 0) >= d.in[it] * 4) continue;
       let best = null, bd = 1e9;
-      for (const s of G.things) {
-        const sd = THINGS[s.type]; if (s === f || sd.item !== it) continue;
+      for (const s of src[it] || []) {
+        const sd = THINGS[s.type]; if (s === f) continue;
         if ((sd.kind === 'grow' ? s.store : s.out) <= 0) continue;
         const p = pos(s), dd = dist(p.x, p.y, f.x, f.y);
         if (dd < bd) { bd = dd; best = s; }
@@ -678,12 +680,30 @@ function roadGraph() {
     for (let j = 0; j < n; j++) if (ik + D[k * n + j] < D[i * n + j]) { D[i * n + j] = ik + D[k * n + j]; nx[i * n + j] = nx[i * n + k]; } }
   return rgMemo = { key, S, N, n, D, nx, on };
 }
+const d1 = (p, q) => Math.abs(p.x - q.x) + Math.abs(p.y - q.y);
+const roadEnds = (segs, N, p) => segs.flatMap(s => { // nächster Knoten davor und danach auf jeder Strasse durch p
+  const t = q => q.x + q.y, a = s.n.findLast(i => t(N[i]) <= t(p)), b = s.n.find(i => t(N[i]) >= t(p));
+  return [a, b].filter(i => i !== undefined);
+});
+// Strassenlänge für viele Paare (Halte ordnen): wie roadLen(), aber die teure Zufahrt je Punkt (snap) nur einmal, dann nur noch Tabelle D
+function roadDist() {
+  const { S, N, n, D, on } = roadGraph(), memo = new Map(), hy = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+  const acc = p => {
+    let m = memo.get(p); if (m) return m;
+    const br = branches().find(o => inFil(p.x, p.y, o, 0.1)), s = br ? { x: br.x, y: br.y + FIL_PY * (br.s || 1) * T } : snap(p), segs = s ? S.filter(q => on(q, s.x, s.y)) : [];
+    memo.set(p, m = { br, s, segs, d: s ? hy(p, s) : 0, ends: s ? roadEnds(segs, N, s).map(i => [i, d1(s, N[i])]) : [] });
+    return m;
+  };
+  return (a, b) => {
+    const A = acc(a), B = acc(b);
+    if (!A.s || !B.s || A.br && A.br === B.br) return hy(a, b);
+    let best = A.segs.some(q => B.segs.includes(q)) ? d1(A.s, B.s) : Infinity;
+    for (const [i, da] of A.ends) for (const [j, db] of B.ends) best = Math.min(best, da + D[i * n + j] + db);
+    return A.d + (best < Infinity ? best : hy(A.s, B.s)) + B.d;
+  };
+}
 function roadMid(sa, sb) {
-  const { S, N, n, D, nx, on } = roadGraph(), d1 = (p, q) => Math.abs(p.x - q.x) + Math.abs(p.y - q.y);
-  const ends = p => S.filter(s => on(s, p.x, p.y)).flatMap(s => { // nächster Knoten davor und danach auf jeder Strasse durch p
-    const t = q => q.x + q.y, a = s.n.findLast(i => t(N[i]) <= t(p)), b = s.n.find(i => t(N[i]) >= t(p));
-    return [a, b].filter(i => i !== undefined);
-  });
+  const { S, N, n, D, nx, on } = roadGraph(), ends = p => roadEnds(S.filter(s => on(s, p.x, p.y)), N, p);
   let best = S.some(s => on(s, sa.x, sa.y) && on(s, sb.x, sb.y)) ? [d1(sa, sb), -1, -1] : [Infinity]; // gleiche Strasse: direkt
   const A = ends(sa), B = ends(sb);
   for (const a of A) for (const b of B) { const d = d1(sa, N[a]) + D[a * n + b] + d1(N[b], sb); if (d < best[0]) best = [d, a, b]; }
@@ -827,10 +847,10 @@ function spedition(dt) {
         if (!o.route.length) return;
         // Halte nach nächstem Nachbarn ordnen: nahe Häuser nacheinander statt Zickzack nach Priorität –
         // aber Gebäude mit vollem Lager (hot) zuerst, sonst ist der Wagen voll, bevor er dort ankommt, und lässt sie aus
-        // ponytail: greedy nearest neighbour über roadLen, O(n²) road()-Aufrufe je Abfahrt – bei ~20 Halten < 2 ms
-        const seq = []; let c = o;
+        // ponytail: greedy nearest neighbour, O(n²) – mit roadDist() nur Tabellenzugriffe
+        const seq = [], len = roadDist(); let c = o;
         for (const rest of [o.route.filter(r => r.hot), o.route.filter(r => !r.hot)])
-          while (rest.length) { const d = rest.map(r => roadLen(c, r)), i = d.indexOf(Math.min(...d)); c = rest.splice(i, 1)[0]; seq.push(c); }
+          while (rest.length) { const d = rest.map(r => len(c, r)), i = d.indexOf(Math.min(...d)); c = rest.splice(i, 1)[0]; seq.push(c); }
         const sell = zoneOf(seq.at(-1)); // Bezirk = nächster Händler
         o.route = seq; o.wait = 0; o.tour0 = time; o.home = sell; o.route.push({ ...parkSpot(o, sell, h), sell }); // verkaufen und dort parken
       });
@@ -1799,11 +1819,15 @@ const grassPat = (() => {
 
 function ellipse(x, y, rx, ry, fill) { ctx.fillStyle = fill; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fill(); }
 function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+let far = false; // nur während render(): weit herausgezoomt → Schrift, Fensterrahmen, Halme weglassen (unter 1–4 Pixel). Baustelle/Vorschau zeichnen immer alles
+const FAR_ZOOM = 0.25;
 function label(x, y, text, size = 13) {
+  if (far) return;
   ctx.font = `800 ${size}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(40,25,10,.75)';
   ctx.strokeText(text, x, y); ctx.fillStyle = '#fff'; ctx.fillText(text, x, y);
 }
 function citySign(x, y, text) { // blaue Ortstafel auf zwei Pfosten, Fuss bei x/y
+  if (far) { ctx.fillStyle = '#1f5fa8'; ctx.fillRect(x - 90, y - 70, 180, 40); return; }
   ctx.font = '800 22px system-ui, sans-serif'; ctx.textAlign = 'center';
   const w = ctx.measureText(text).width + 28, h = 40, t = y - 70;
   ellipse(x + 6, y, w / 2, 7, 'rgba(0,0,0,.2)');
@@ -1813,6 +1837,10 @@ function citySign(x, y, text) { // blaue Ortstafel auf zwei Pfosten, Fuss bei x/
   ctx.fillStyle = '#fff'; ctx.fillText(text, x, t + 28);
 }
 function house(x, y, w, h, wall, roof, rh = 30) {
+  if (far) {
+    ctx.fillStyle = shade(wall, 0.94); ctx.fillRect(x - w / 2, y - h, w, h); ctx.fillStyle = shade(roof, 0.95); ctx.beginPath();
+    ctx.moveTo(x - w / 2 - 10, y - h + 4); ctx.lineTo(x + w / 2 + 10, y - h + 4); ctx.lineTo(x + w / 2 - 6, y - h - rh); ctx.lineTo(x - w / 2 + 6, y - h - rh); ctx.fill(); return;
+  }
   ellipse(x + 8, y, w / 2 + 12, 10, 'rgba(0,0,0,.22)');
   let g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g.addColorStop(0, shade(wall, 1.06)); g.addColorStop(1, shade(wall, 0.82));
   ctx.fillStyle = g; ctx.fillRect(x - w / 2, y - h, w, h);
@@ -1823,6 +1851,7 @@ function house(x, y, w, h, wall, roof, rh = 30) {
   for (let i = 1; i < 4; i++) { const yy = y - h + 4 - rh * i / 4; ctx.beginPath(); ctx.moveTo(x - w / 2 - 10 + 16 * i / 4, yy); ctx.lineTo(x + w / 2 + 10 - 16 * i / 4, yy); ctx.stroke(); }
 }
 function win(x, y, w, h, lit) {
+  if (far) { ctx.fillStyle = lit ? '#f8b050' : '#96bedb'; ctx.fillRect(x, y, w, h); return; }
   ctx.fillStyle = '#5b3a1e'; ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
   const g = ctx.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, lit ? '#ffd27a' : '#bfe0f5'); g.addColorStop(1, lit ? '#f08a24' : '#6d9bc0');
   ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
@@ -1830,6 +1859,7 @@ function win(x, y, w, h, lit) {
 }
 function door(x, y, w, h, c = '#6b4423') { ctx.fillStyle = c; ctx.fillRect(x - w / 2, y - h, w, h); ctx.fillStyle = '#e8c35a'; ctx.beginPath(); ctx.arc(x + w / 4, y - h / 2, 2, 0, 7); ctx.fill(); }
 function sign(x, y, text) {
+  if (far) { ctx.fillStyle = '#5b3a1e'; ctx.fillRect(x - 35, y - 8, 70, 16); return; }
   ctx.font = '800 10px system-ui'; const m = ctx.measureText(text).width, f = Math.min(10, 10 * 96 / m); // klein, damit man das Dach noch sieht; lange Namen: kleinere Schrift
   ctx.font = `800 ${f}px system-ui`; const w = m * f / 10 + 12;
   ctx.fillStyle = '#5b3a1e'; rrect(x - w / 2, y - 8, w, 16, 4); ctx.fill();
@@ -1846,6 +1876,9 @@ function drawField(t) {
   const g = t.ripe ? 1 : t.timer / d.time;
   ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.fillRect(x0 + 4, y0 + 6, w, h);
   ctx.fillStyle = guelleOn() ? '#5e4128' : '#7d5a37'; ctx.fillRect(x0, y0, w, h); // gedüngt = dunkle Erde
+  if (far) { // eine Farbfläche statt hunderter Halme: grün → gelb, deckt mit dem Wachsen
+    const k = clamp((g - 0.4) / 0.6, 0, 1); ctx.globalAlpha = 0.2 + 0.7 * g; ctx.fillStyle = `rgb(${98 + 124 * k | 0},${160 + 20 * k | 0},${58 + 14 * k | 0})`; ctx.fillRect(x0 + 4, y0 + 4, w - 8, h - 8); ctx.globalAlpha = 1; return;
+  }
   ctx.strokeStyle = '#664628'; ctx.lineWidth = 2;
   for (let y = y0 + 6; y < y0 + h; y += 9) { ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + w, y); ctx.stroke(); }
   if (!fieldCache.has(t.id)) {
@@ -2214,6 +2247,7 @@ DRAW.bienenhaus = (x, y, t) => { // Bienenhaus mit bunten Fluglöchern; je mehr 
 function rowCrop(x, y, t, leaf, hi, rleaf, rhi, knolle, big = 1) { // Dämme mit Kraut; reif = Knollen gucken heraus
   const g = grown(t), s = (3 + g * 5) * big;
   ctx.fillStyle = '#7a5636'; rrect(x - 66, y - 34, 140, 38, 8); ctx.fill();
+  if (far) { for (let r = 0; r < 3; r++) line(t.ripe ? rleaf : leaf, s * 1.6, x - 60, y - 25 + r * 11, x + 66, y - 25 + r * 11); return; }
   for (let r = 0; r < 3; r++) {
     const ry = y - 25 + r * 11; line('#5e4329', 3, x - 60, ry + 4, x + 68, ry + 4);
     for (let c = 0; c < 8; c++) {
@@ -4700,12 +4734,15 @@ function drawSky(camX, vw) {
 }
 // Hintergrund-Cache: unbewegte Landschaft einmal in eine Canvas rund um den Bildausschnitt, pro Frame nur ein drawImage.
 // Neu gezeichnet bei Zoom, Landkauf (G.land bestimmt Bänder, Wege, Sumpf) oder wenn die Kamera aus dem Rand läuft.
-const bg = { c: document.createElement('canvas'), key: '' };
+const bg = { c: document.createElement('canvas'), key: '', s: 0, zt: 0 };
 function drawBg(camX, camY, vw, vh) {
   const s = ZOOM * DPR, key = [s, WORLD.w, WORLD.h, G.land, sightsOn() && sightMemo.gen, branches().map(b => [b.x | 0, b.y | 0, b.s]).join('/'), SW.map(w => Math.round(w * 8))].join(); // Saison in 8 Stufen: beim Überblenden ~8 Neuzeichnungen
-  if (key !== bg.key || camX < bg.x || camY < bg.y || camX + vw > bg.x + bg.w || camY + vh > bg.y + bg.h) {
+  const now = performance.now(), rest = key.slice(key.indexOf(','));
+  if (s !== bg.s) { bg.s = s; bg.zt = now; }
+  const zooming = now - bg.zt < 200 && rest === bg.rest; // beim Zoomen das alte Bild strecken, erst 0.2 s nach dem letzten Schritt scharf neu zeichnen
+  if (key !== bg.key && !zooming || camX < bg.x || camY < bg.y || camX + vw > bg.x + bg.w || camY + vh > bg.y + bg.h) {
     const m = Math.max(vw, vh) * 0.35, main = ctx;
-    Object.assign(bg, { key, x: camX - m, y: camY - m, w: vw + 2 * m, h: vh + 2 * m });
+    Object.assign(bg, { key, rest, x: camX - m, y: camY - m, w: vw + 2 * m, h: vh + 2 * m });
     bg.c.width = Math.ceil(bg.w * s); bg.c.height = Math.ceil(bg.h * s);
     ctx = bg.c.getContext('2d'); ctx.setTransform(s, 0, 0, s, -bg.x * s, -bg.y * s);
     try {
@@ -5661,7 +5698,7 @@ function vignette() { // weicher dunkler Rand und warmes Licht oben links – ei
 }
 function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  calcZoom();
+  calcZoom(); far = ZOOM < FAR_ZOOM;
   const vw = W / ZOOM, vh = H / ZOOM, cam = (p, v, w) => v >= w ? (w - v) / 2 : clamp(p - v / 2, 0, w - v); // kleiner als Bildschirm: mittig
   const fx = explore?.x ?? G.px, fy = explore?.y ?? G.py, camX = cam(fx, vw, WORLD.w * T), camY = cam(fy - 30 + ALPS * T, vh, (WORLD.h + ALPS) * T) - ALPS * T; // oben: Alpen-Kulisse
   ctx.fillStyle = '#3f6e2a'; ctx.fillRect(0, 0, W, H);
@@ -5742,7 +5779,8 @@ function render() {
   for (const t of G.things) {
     const p = pos(t); if (!vis(p.x, p.y)) continue;
     const d = THINGS[t.type], top = topOf(t);
-    if (d.kind === 'factory') {
+    if (far) ; // Name, Lagerstand und ✨ sind hier unlesbar; Warnungen bleiben
+    else if (d.kind === 'factory') {
       label(t.x, t.y + 18, d.name);
       const txt = Object.keys(d.in).map(k => `${ITEMS[k].icon}${t.inS[k] || 0}`).join(' ') + ` ➜ ${ITEMS[d.item].icon}${t.out}`;
       ctx.font = '700 13px system-ui'; const w = ctx.measureText(txt).width + 16;
@@ -5768,6 +5806,7 @@ function render() {
   balloons(); seasonFx(camX, camY, vw, vh); if (evNow) evSky(evNow, time - evNow.t0);
   for (const f of floaters) { ctx.globalAlpha = clamp(1.6 - f.t, 0, 1); label(f.x, f.y, f.text, 18); }
   ctx.globalAlpha = 1;
+  far = false;
   // Bildschirm-Joystick
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   vignette();
@@ -5786,7 +5825,7 @@ function loop(t) {
   // Akku: 30 fps beim Spielen, 15 weit herausgezoomt (teuerste Ansicht, alles winzig) oder nach 10 s ohne Eingabe, 10 hinter offenem Laden/Cockpit,
   // 5 nach 1 Min ohne Eingabe (nicht tiefer: el ist unten auf 0.25 s gedeckelt, sonst liefe das Spiel langsamer). -4 ms Toleranz fürs Frame-Raster
   const idle = moving || joy || explore ? 0 : t - lastInput;
-  const fps = idle > 60000 ? 5 : !$('#shop').hidden || !$('#plan').hidden || !$('#info').hidden ? 10 : idle > 10000 || ZOOM < 0.25 ? 15 : 30;
+  const fps = idle > 60000 ? 5 : !$('#shop').hidden || !$('#plan').hidden || !$('#info').hidden ? 10 : idle > 10000 || ZOOM < FAR_ZOOM ? 15 : 30;
   if (t - last < 1000 / fps - 4) return;
   let el = Math.min(0.25, (t - last) / 1000 || 0); last = t;
   while (el > 0) { const dt = Math.min(0.05, el); el -= dt; update(dt); tickTime(dt); } // Teilschritte: tiefe fps verlangsamen das Spiel nicht
