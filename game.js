@@ -607,6 +607,7 @@ function cowMove(t, dt) {
 }
 
 // Waren fliessen automatisch zu Gebäuden, die sie brauchen (aus Lagern von Feldern/Bäumen/Kühen und anderen Gebäuden)
+const FLY_MAX = 200; // ponytail: feste Grenze (Anzahl Dinge), ab der keine Waren mehr fliegen
 function transfers() {
   for (const f of G.things) {
     const d = THINGS[f.type]; if (d.kind !== 'factory') continue;
@@ -622,6 +623,7 @@ function transfers() {
       if (!best) continue;
       if (THINGS[best.type].kind === 'grow') best.store--; else best.out--;
       f.inS[it] = (f.inS[it] || 0) + 1;
+      if (G.things.length > FLY_MAX) continue; // riesige Welt: Ware ist schon verbucht, nur das Fliegen nicht zeigen (Rechenzeit, Akku)
       const p = pos(best);
       packages.push({ x0: p.x, y0: p.y - 20, x1: f.x, y1: f.y - 30, t: 0, dur: Math.min(3, 0.6 + bd / (T * 8)), icon: ITEMS[it].icon });
     }
@@ -5781,8 +5783,10 @@ let last = 0;
 function loop(t) {
   if (!G || $('#game').hidden) { loopOn = false; AU.pause(); return; } // ausserhalb des Spiels steht alles still, show('game') startet neu
   requestAnimationFrame(loop);
-  // Akku: 30 fps beim Spielen, 10 hinter offenem Laden/Cockpit, 15 nach 10 s ohne Eingabe. -4 ms Toleranz fürs Frame-Raster
-  const fps = !$('#shop').hidden || !$('#plan').hidden || !$('#info').hidden ? 10 : moving || joy || explore || t - lastInput < 10000 ? 30 : 15;
+  // Akku: 30 fps beim Spielen, 15 weit herausgezoomt (teuerste Ansicht, alles winzig) oder nach 10 s ohne Eingabe, 10 hinter offenem Laden/Cockpit,
+  // 5 nach 1 Min ohne Eingabe (nicht tiefer: el ist unten auf 0.25 s gedeckelt, sonst liefe das Spiel langsamer). -4 ms Toleranz fürs Frame-Raster
+  const idle = moving || joy || explore ? 0 : t - lastInput;
+  const fps = idle > 60000 ? 5 : !$('#shop').hidden || !$('#plan').hidden || !$('#info').hidden ? 10 : idle > 10000 || ZOOM < 0.25 ? 15 : 30;
   if (t - last < 1000 / fps - 4) return;
   let el = Math.min(0.25, (t - last) / 1000 || 0); last = t;
   while (el > 0) { const dt = Math.min(0.05, el); el -= dt; update(dt); tickTime(dt); } // Teilschritte: tiefe fps verlangsamen das Spiel nicht
