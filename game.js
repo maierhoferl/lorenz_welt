@@ -1,7 +1,7 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const cv = $('#cv'); let ctx = cv.getContext('2d', { alpha: false }); // let: Avatar-Vorschau zeichnet kurz auf eigene Canvas; alpha:false spart das Mischen mit der Seite
-let W = 0, H = 0, DPR = 1, ZOOM = 1; // Akku schonen: immer DPR 1, max. 60 fps, wenig Partikel
+let W = 0, H = 0, DPR = 1, ZOOM = 1; // Akku schonen: immer DPR 1, max. 30 fps, wenig Partikel
 function resize() {
   W = innerWidth; H = innerHeight; // ponytail: DPR 1 auch auf Retina – ¼ der Pixel, Grafik ist weich gezeichnet
   cv.width = W * DPR | 0; cv.height = H * DPR | 0;
@@ -5781,8 +5781,8 @@ let last = 0;
 function loop(t) {
   if (!G || $('#game').hidden) { loopOn = false; AU.pause(); return; } // ausserhalb des Spiels steht alles still, show('game') startet neu
   requestAnimationFrame(loop);
-  // Akku: 60 fps beim Spielen (darunter ruckeln Windrad & Co. sichtbar), 10 hinter offenem Laden/Cockpit, 30 nach 60 s ohne Eingabe. -4 ms Toleranz fürs Frame-Raster
-  const fps = !$('#shop').hidden || !$('#plan').hidden || !$('#info').hidden ? 10 : moving || joy || explore || t - lastInput < 60000 ? 60 : 30;
+  // Akku: 30 fps beim Spielen, 10 hinter offenem Laden/Cockpit, 15 nach 10 s ohne Eingabe. -4 ms Toleranz fürs Frame-Raster
+  const fps = !$('#shop').hidden || !$('#plan').hidden || !$('#info').hidden ? 10 : moving || joy || explore || t - lastInput < 10000 ? 30 : 15;
   if (t - last < 1000 / fps - 4) return;
   let el = Math.min(0.25, (t - last) / 1000 || 0); last = t;
   while (el > 0) { const dt = Math.min(0.05, el); el -= dt; update(dt); tickTime(dt); } // Teilschritte: tiefe fps verlangsamen das Spiel nicht
