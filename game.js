@@ -226,8 +226,41 @@ const bagCap = () => toolLv('tragen').cap;
 const bagCount = () => Object.values(G.inv).reduce((a, b) => a + b, 0);
 const isAuto = t => { const d = THINGS[t.type]; return d.kind === 'grow' && !!toolLv(d.tool).auto; };
 const storeCap = d => d.n * 3;
-const hasConsumer = item => G.things.some(t => THINGS[t.type].in?.[item]);
-const surplus = item => !G.things.some(c => { const n = THINGS[c.type].in?.[item]; return n && (c.inS[item] || 0) < n * 4; }); // kein Abnehmer hat mehr Platz
+// Register über G.things: je Ware Hersteller/Abnehmer, je Typ, je Bereich, nach y sortiert. Dinge kommen nur dazu (wie bei rates());
+// ihr Platz ändert sich nur in relayout() – das wirft das Register weg. Kühe laufen herum und stehen deshalb einzeln in cows.
+let idxMemo = null;
+function idx() {
+  const L = G.things; if (idxMemo?.a === L && idxMemo.n === L.length) return idxMemo;
+  const use = {}, make = {}, type = {}, area = {}, cows = [], ys = [], fac = [];
+  L.forEach((t, i) => {
+    const d = THINGS[t.type]; (make[d.item] ??= []).push(i); (type[t.type] ??= []).push(t); (area[d.area] ??= []).push(t);
+    for (const k in d.in) (use[k] ??= []).push(t);
+    (t.type === 'kuh' ? cows : ys).push(i);
+  });
+  const byY = (a, b) => L[a].y - L[b].y || a - b; ys.sort(byY); for (const k in make) make[k].sort(byY);
+  for (const i of ys) if (THINGS[L[i].type].kind !== 'grow') fac.push(i);
+  return idxMemo = { a: L, n: L.length, use, make, type, area, cows, ys, fac, used: {} };
+}
+const ofType = k => idx().type[k] || [], ofArea = k => idx().area[k] || [];
+function lowY(ids, y) { let a = 0, b = ids.length; while (a < b) { const m = (a + b) >> 1; if (pos(G.things[ids[m]]).y < y) a = m + 1; else b = m; } return a; } // erster Platz mit y ≥ gesucht
+function thingsY(y0, y1) { // alle Dinge mit y0 ≤ y ≤ y1, in der Reihenfolge von G.things
+  const { ys, cows } = idx(), L = G.things, a = lowY(ys, y0); let b = a; while (b < ys.length && L[ys[b]].y <= y1) b++;
+  if (b - a + cows.length === L.length) return L;
+  return ys.slice(a, b).concat(cows.filter(i => L[i].cy >= y0 && L[i].cy <= y1)).sort((p, q) => p - q).map(i => L[i]);
+}
+function nearestY(ids, x, y, ok) { // nächstes Ding aus der nach y sortierten Liste, für das ok gilt (Gleichstand: das ältere); sucht von y aus nach oben und unten
+  const L = G.things; let r = lowY(ids, y), l = r - 1, best = -1, bd = Infinity;
+  while (l >= 0 || r < ids.length) {
+    const dl = l >= 0 ? y - pos(L[ids[l]]).y : Infinity, dr = r < ids.length ? pos(L[ids[r]]).y - y : Infinity;
+    if (Math.min(dl, dr) > bd) break;
+    const i = dl <= dr ? ids[l--] : ids[r++], t = L[i]; if (!ok(t)) continue;
+    const p = pos(t), d = dist(p.x, p.y, x, y); if (d < bd || d === bd && i < best) { bd = d; best = i; }
+  }
+  return best < 0 ? null : { t: L[best], d: bd };
+}
+const hasConsumer = item => !!idx().use[item];
+const surplus = item => !(idx().use[item] || []).some(c => (c.inS[item] || 0) < THINGS[c.type].in[item] * 4); // kein Abnehmer hat mehr Platz
+const surplusMemo = (m = {}) => it => m[it] ??= surplus(it); // für Schleifen, in denen sich die Lager der Abnehmer nicht ändern
 // Analyse-Cockpit: Einnahmen aus Verkäufen zählen und den Verlauf je Spielminute mitschreiben
 const earn = v => { G.money += v; G.earn += v; };
 const busy = t => THINGS[t.type].kind === 'grow' ? !t.ripe : !!t.working; // reif und nicht geerntet / Lager voll / Zutat fehlt = steht
@@ -323,12 +356,13 @@ const areaEnd = k => segEnd(segsN(k)[0]); // nur Haupt-Band
 const pastures = () => segsN('weide').map(s => s.j ? { x: s.a.x - 1.4, y: s.a.y - 2, w: Math.max(10, segEnd(s) - s.a.x + 3), h: PASTURE.h } : PASTURE); // Zaun je Weide-Band
 // Gülle-Verteiler (ab Land-Stufe 20): sammelt Dung von den Tieren und düngt die Weizenfelder → doppelte Ernte
 const FELD_N = THINGS.feld.n, MIST = ['kuh', 'schwein', 'huhn', 'masthuhn'];
-const guelleOn = () => !!G.guelle && G.things.some(t => MIST.includes(t.type));
+const guelleOn = () => !!G.guelle && MIST.some(k => idx().type[k]);
 function relayout() { // Plätze neu setzen (alte Spielstände hatten ein anderes Raster)
   for (const t of G.things) {
     const p = slotPos(THINGS[t.type].area, t.slot); Object.assign(t, p);
     if (t.type === 'kuh' && dist(t.cx, t.cy, p.x, p.y) > 6 * T) Object.assign(t, { cx: p.x, cy: p.y, tx: p.x, ty: p.y });
   }
+  idxMemo = null;
 }
 function fitWorld() { // Welt = Hof-Bereich + alle offenen Bänder; Weide-Zaun wächst mit
   const on = bandSegs();
@@ -371,8 +405,9 @@ const inCity = p => { const c = cityPlan(); return p.y > c.top * T && (p.x < (RO
 const paths = () => basePaths().concat(branches().flatMap(b => spur(b).map(z => z.pts.map(q => [q.x / T, q.y / T]))));
 let bpMemo = null;
 function basePaths() { // Spalte 2: Querwege ab der Oststrasse, die oben über y 10.2 an die Hauptstrasse anschliesst
+  if (inTick && bpMemo?.tick === tick) return bpMemo.v;
   const key = [G.land, G.ext?.length, ...branches().map(b => [b.x, b.y, b.s])].join(); // hängt an Landstufe, Zusatzbändern und Zweigstellen; snap() ruft das sehr oft
-  if (bpMemo?.g === G && bpMemo.key === key) return bpMemo.v;
+  if (bpMemo?.g === G && bpMemo.key === key) { bpMemo.tick = tick; return bpMemo.v; }
   const L = bandSegs().flatMap(s => (s.a.lane || []).filter((_, j) => s.n > j).map(y => [y, segEnd(s) + 1.8, s.a.x > ROAD_X2 ? ROAD_X2 : ROAD_X])); // Dorf: Strasse erst, wenn ihre Reihe Plätze hat
   const c = cityPlan(), cy = c.rows.length ? c.rows.at(-1).y : 0; // Haupt- und Oststrasse laufen bis zur letzten Querstrasse im Stadtviertel
   const end = x0 => Math.max(cy, ...L.filter(l => l[2] === x0).map(l => l[0])), on2 = L.some(l => l[2] === ROAD_X2) || c.east, yE = Math.max(end(ROAD_X), end(ROAD_X2));
@@ -386,7 +421,7 @@ function basePaths() { // Spalte 2: Querwege ab der Oststrasse, die oben über y
   return bpMemo.v;
 }
 function freeSlot(area) {
-  const used = new Set(G.things.filter(t => THINGS[t.type].area === area).map(t => t.slot));
+  const used = idx().used[area] ??= new Set(ofArea(area).map(t => t.slot));
   const n = slotsAvail(area);
   for (let i = 0; i < n; i++) if (!used.has(i) && !underBranch(area, slotPos(area, i))) return i; // Zweigstelle steht auf dem Platz
   return nLand(AREAS[area]) > n ? n : -1; // alle Bänder voll, Land reicht für mehr: erster Platz im nächsten Zusatzband (legt addThing an)
@@ -535,7 +570,9 @@ let trH = 0; // Blickrichtung von Figur und Traktor (Bogenmass, 0 = rechts)
 const packages = [], floaters = [], particles = [], trucks = [];
 let acc = { tr: 0, w: 0, save: 0, hud: 0, st: 0, sa: 0, sn: 0 };
 
-function update(dt) {
+let tick = 0, inTick = false; // innerhalb von update() ändert sich das Strassennetz nicht: basePaths()/roadGraph() prüfen ihre Schlüssel nur einmal je Durchlauf
+function update(dt) { tick++; inTick = true; try { step(dt); } finally { inTick = false; } }
+function step(dt) {
   time += dt;
   // Bewegung
   let mx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0);
@@ -567,7 +604,7 @@ function update(dt) {
       if (t.ripe && isAuto(t) && t.store + d.n <= storeCap(d)) { t.store += d.n; t.ripe = false; t.timer = 0; }
       if (t.type === 'kuh') cowMove(t, dt);
     } else {
-      t.working = Object.entries(d.in).every(([k, v]) => (t.inS[k] || 0) >= v) && t.out + d.n <= OUT_CAP;
+      t.working = t.out + d.n <= OUT_CAP; for (const k in d.in) if (!((t.inS[k] || 0) >= d.in[k])) { t.working = false; break; }
       if (t.working) {
         t.wait = 0; t.prog += dt / d.time;
         if (t.prog >= 1) { t.prog = 0; for (const k in d.in) t.inS[k] -= d.in[k]; t.out += d.n; }
@@ -579,7 +616,7 @@ function update(dt) {
   if ((acc.tr += dt) > 0.35) { acc.tr = 0; transfers(); }
   spedition(dt);
   if ((acc.w += dt) > 0.5) { acc.w = 0; warnings(); checkStage(); }
-  if ((acc.st += dt) > 1) { acc.st = 0; acc.sa += busyShare(); if (G.tools.spedition && G.things.length) jam = jam * 0.97 + G.things.filter(jammed).length / G.things.length * 0.03; if (++acc.sn >= 60) logMinute(); } // Cockpit: Auslastung 1×/s messen, jede Spielminute ein Punkt im Verlauf
+  if ((acc.st += dt) > 1) { acc.st = 0; acc.sa += busyShare(); if (G.tools.spedition && G.things.length) { const sur = surplusMemo(); jam = jam * 0.97 + G.things.filter(t => jammed(t, sur)).length / G.things.length * 0.03; } if (++acc.sn >= 60) logMinute(); } // Cockpit: Auslastung 1×/s messen, jede Spielminute ein Punkt im Verlauf
   interact(dt);
   if ((acc.hud += dt) > 0.25) { acc.hud = 0; hud(); seasonTick(); }
   folkTick(dt); evTick(dt);
@@ -597,8 +634,7 @@ function prune(arr, keep) { for (let i = arr.length - 1; i >= 0; i--) if (!keep(
 function cowMove(t, dt) {
   const d = dist(t.cx, t.cy, t.tx, t.ty);
   if (d < 4) {
-    const pa = pastures()[segOf('weide', t.slot).j];
-    if (Math.random() < dt * 0.3) { t.tx = (pa.x + 1 + Math.random() * (pa.w - 2)) * T; t.ty = (pa.y + 1.5 + Math.random() * (pa.h - 2.5)) * T; }
+    if (Math.random() < dt * 0.3) { const pa = pastures()[segOf('weide', t.slot).j]; t.tx = (pa.x + 1 + Math.random() * (pa.w - 2)) * T; t.ty = (pa.y + 1.5 + Math.random() * (pa.h - 2.5)) * T; }
     return;
   }
   const s = 0.5 * T * dt / d;
@@ -609,21 +645,16 @@ function cowMove(t, dt) {
 // Waren fliessen automatisch zu Gebäuden, die sie brauchen (aus Lagern von Feldern/Bäumen/Kühen und anderen Gebäuden)
 const FLY_MAX = 200; // ponytail: feste Grenze (Anzahl Dinge), ab der keine Waren mehr fliegen
 function transfers() {
-  const src = {}; // Ware → Lieferanten mit Vorrat, einmal je Runde
-  for (const s of G.things) { const sd = THINGS[s.type]; if ((sd.kind === 'grow' ? s.store : s.out) > 0) (src[sd.item] ??= []).push(s); }
+  const src = {}, has = i => { const t = G.things[i]; return (THINGS[t.type].kind === 'grow' ? t.store : t.out) > 0; };
+  const stock = it => src[it] ??= (l => ({ l: it === THINGS.kuh.item ? l.sort((a, b) => pos(G.things[a]).y - pos(G.things[b]).y || a - b) : l, dead: 0 }))((idx().make[it] || []).filter(has)); // Lieferanten mit Vorrat, nach y; Kühe laufen
   for (const f of G.things) {
     const d = THINGS[f.type]; if (d.kind !== 'factory') continue;
     for (const it in d.in) {
       if ((f.inS[it] || 0) >= d.in[it] * 4) continue;
-      let best = null, bd = 1e9;
-      for (const s of src[it] || []) {
-        const sd = THINGS[s.type]; if (s === f) continue;
-        if ((sd.kind === 'grow' ? s.store : s.out) <= 0) continue;
-        const p = pos(s), dd = dist(p.x, p.y, f.x, f.y);
-        if (dd < bd) { bd = dd; best = s; }
-      }
-      if (!best) continue;
-      if (THINGS[best.type].kind === 'grow') best.store--; else best.out--;
+      const S = stock(it); if (S.dead * 2 > S.l.length) { S.l = S.l.filter(has); S.dead = 0; } // leere ab und zu aussortieren
+      const nb = S.l.length && nearestY(S.l, f.x, f.y, s => s !== f && (THINGS[s.type].kind === 'grow' ? s.store : s.out) > 0); if (!nb) continue;
+      const best = nb.t, bd = nb.d;
+      if (!(THINGS[best.type].kind === 'grow' ? --best.store : --best.out)) S.dead++;
       f.inS[it] = (f.inS[it] || 0) + 1;
       if (G.things.length > FLY_MAX) continue; // riesige Welt: Ware ist schon verbucht, nur das Fliegen nicht zeigen (Rechenzeit, Akku)
       const p = pos(best);
@@ -636,15 +667,29 @@ function transfers() {
 // lädt bis <cap> Überschuss (surplus: kein Abnehmer hat Platz) ein und verkauft beim Händler. Gefahren wird auf der Strasse (road).
 // Strassennetz = Haupt- und Oststrasse + Querwege (Gitter, kürzester Weg: roadMid). Zufahrt = kürzeste Gerade zur Strasse, die nicht durch den See geht.
 const wet = (a, b) => { for (let s = 0; s <= 1; s += 0.05) if (inLake(a.x + (b.x - a.x) * s, a.y + (b.y - a.y) * s, 0.5)) return true; return false; };
+let snMemo = null;
+function snapSegs() { // Strassenstücke: Nord–Süd einzeln, Querwege nach y sortiert (i = Reihenfolge im Netz, entscheidet bei Gleichstand)
+  const bp = basePaths(); if (snMemo?.bp === bp) return snMemo;
+  const V = [], H = []; let i = 0;
+  for (const pl of bp) for (let j = 1; j < pl.length; j++) {
+    const [ax, ay] = pl[j - 1], [bx, by] = pl[j], main = ax === bx; if (main && ax !== ROAD_X && ax !== ROAD_X2) continue; // Hof-Stummel
+    (main ? V : H).push({ i: i++, main, ay, x0: Math.min(ax, bx) * T, x1: Math.max(ax, bx) * T, y0: Math.min(ay, by) * T, y1: Math.max(ay, by) * T });
+  }
+  H.sort((a, b) => a.y0 - b.y0 || a.i - b.i); return snMemo = { bp, V, H };
+}
 function snap(p) { // nächster Strassenpunkt (Pixel); main = auf der Hauptstrasse, sonst auf dem Querweg in Zeile y
-  let best = null, bd = Infinity;
+  const { V, H } = snapSegs(); let best = null, bd = Infinity, bi = -1;
   const cr = inCity(p) && cityPlan().rows.find(r => r.y * T >= p.y - 1); // Stadtviertel: nur die eigene Querstrasse darunter (nicht quer durch die Reihe)
-  for (const pl of basePaths()) for (let j = 1; j < pl.length; j++) {
-    const [ax, ay] = pl[j - 1], [bx, by] = pl[j], main = ax === bx;
-    if (main && ax !== ROAD_X && ax !== ROAD_X2) continue; // Hof-Stummel
-    if (cr && (main || ay !== cr.y)) continue;
-    const q = { x: clamp(p.x, Math.min(ax, bx) * T, Math.max(ax, bx) * T), y: clamp(p.y, Math.min(ay, by) * T, Math.max(ay, by) * T), main }, d = Math.hypot(q.x - p.x, q.y - p.y);
-    if (d < bd && !wet(p, q)) { bd = d; best = q; }
+  const test = s => {
+    const q = { x: clamp(p.x, s.x0, s.x1), y: clamp(p.y, s.y0, s.y1), main: s.main }, d = Math.hypot(q.x - p.x, q.y - p.y);
+    if ((d < bd || d === bd && s.i < bi) && !wet(p, q)) { bd = d; best = q; bi = s.i; }
+  };
+  if (!cr) V.forEach(test);
+  let r = 0, e = H.length; const y = cr ? cr.y * T : p.y; while (r < e) { const m = (r + e) >> 1; if (H[m].y0 < y) r = m + 1; else e = m; }
+  if (cr) { for (let k = Math.max(0, r - 1); k < H.length && H[k].y0 <= y + 1; k++) if (H[k].ay === cr.y) test(H[k]); return best; }
+  for (let l = r - 1; l >= 0 || r < H.length;) { // von p.y aus nach oben und unten, bis nichts Näheres mehr kommen kann
+    const dl = l >= 0 ? p.y - H[l].y1 : Infinity, dr = r < H.length ? H[r].y0 - p.y : Infinity; if (Math.min(dl, dr) > bd) break;
+    test(dl <= dr ? H[l--] : H[r++]);
   }
   return best;
 }
@@ -658,57 +703,71 @@ function road(a, b) { // Wegpunkte von a nach b: Zufahrt → kürzester Weg im N
 }
 // Strassenstück zwischen zwei Strassenpunkten (wie snap()): kürzester Weg im Strassennetz. Knoten = Enden und Kreuzungen aller
 // Strassen aus paths() inkl. Zufahrten der Zweigstellen (alle achsenparallel) – so sind Zweigstellen Kreuzungen im Netz.
-// Abstände aller Knotenpaare einmal je Netz (Floyd–Warshall)
-// ponytail: O(Knoten³) je Netzänderung, bei ~200 Knoten ein paar ms beim Landkauf – Dijkstra je Anfrage, falls das Netz viel grösser wird
+// Abstände erst bei Bedarf: row(i) = Dijkstra ab Knoten i, gemerkt je Netz (bei Land-Stufe 672 sind es 2800 Knoten – alle Paare auf einmal dauerte 10 s)
 let rgMemo = null;
 function roadGraph() {
+  if (inTick && rgMemo?.tick === tick) return rgMemo;
   const key = [basePaths(), ...branches().map(spur)]; // spur()/basePaths() sind gemerkt: gleiche Objekte = gleiches Netz
-  if (rgMemo?.key.length === key.length && rgMemo.key.every((k, i) => k === key[i])) return rgMemo;
+  if (rgMemo?.key.length === key.length && rgMemo.key.every((k, i) => k === key[i])) { rgMemo.tick = tick; return rgMemo; }
   const P = paths();
   const S = P.flatMap(p => p.slice(1).map((q, j) => ({ x0: Math.min(p[j][0], q[0]) * T, x1: Math.max(p[j][0], q[0]) * T, y0: Math.min(p[j][1], q[1]) * T, y1: Math.max(p[j][1], q[1]) * T })));
   const on = (s, x, y) => x > s.x0 - 0.5 && x < s.x1 + 0.5 && y > s.y0 - 0.5 && y < s.y1 + 0.5;
   const N = [], id = new Map(), add = (x, y) => { const k = Math.round(x) + ',' + Math.round(y); if (!id.has(k)) { id.set(k, N.length); N.push({ x, y }); } };
   for (const s of S) { add(s.x0, s.y0); add(s.x1, s.y1); if (s.x0 === s.x1) for (const o of S) if (on(s, s.x0, o.y0) && on(o, s.x0, o.y0)) add(s.x0, o.y0); } // Kreuzung: x der senkrechten, y der waagrechten
-  const n = N.length, D = new Float64Array(n * n).fill(Infinity), nx = new Int32Array(n * n).fill(-1);
+  const n = N.length, E = N.map(() => []), byX = new Map(), byY = new Map(), put = (m, k, i) => m.has(k) ? m.get(k).push(i) : m.set(k, [i]);
+  N.forEach((q, i) => { put(byX, Math.round(q.x), i); put(byY, Math.round(q.y), i); });
   for (const s of S) { // Knoten je Strasse der Reihe nach, Nachbarn verbinden
-    s.n = N.map((q, i) => i).filter(i => on(s, N[i].x, N[i].y)).sort((a, b) => N[a].x + N[a].y - N[b].x - N[b].y);
-    for (let k = 1; k < s.n.length; k++) { const a = s.n[k - 1], b = s.n[k], d = Math.abs(N[a].x - N[b].x) + Math.abs(N[a].y - N[b].y);
-      if (d < D[a * n + b]) { D[a * n + b] = D[b * n + a] = d; nx[a * n + b] = b; nx[b * n + a] = a; } }
+    const [m, v] = s.x0 === s.x1 ? [byX, Math.round(s.x0)] : [byY, Math.round(s.y0)];
+    s.n = [v - 1, v, v + 1].flatMap(k => m.get(k) || []).filter(i => on(s, N[i].x, N[i].y)).sort((a, b) => N[a].x + N[a].y - N[b].x - N[b].y || a - b);
+    for (let k = 1; k < s.n.length; k++) { const a = s.n[k - 1], b = s.n[k], d = Math.abs(N[a].x - N[b].x) + Math.abs(N[a].y - N[b].y); E[a].push([b, d]); E[b].push([a, d]); }
   }
-  for (let i = 0; i < n; i++) { D[i * n + i] = 0; nx[i * n + i] = i; }
-  for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const ik = D[i * n + k]; if (ik === Infinity) continue;
-    for (let j = 0; j < n; j++) if (ik + D[k * n + j] < D[i * n + j]) { D[i * n + j] = ik + D[k * n + j]; nx[i * n + j] = nx[i * n + k]; } }
-  return rgMemo = { key, S, N, n, D, nx, on };
+  const V = [], Hy = new Map(); S.forEach((s, i) => { s.i = i; if (s.y0 === s.y1) { put(Hy, Math.floor(s.y0 - 0.5), s); if (Math.floor(s.y0 + 0.5) !== Math.floor(s.y0 - 0.5)) put(Hy, Math.floor(s.y0 + 0.5), s); } else V.push(s); });
+  const at = p => V.concat(Hy.get(Math.floor(p.y)) || []).filter(s => on(s, p.x, p.y)).sort((a, b) => a.i - b.i); // Strassen durch p
+  const hz = 2 + E.reduce((a, e) => a + e.length, 0), hk = new Float64Array(hz), hv = new Int32Array(hz); // je Kante höchstens ein Eintrag
+  const rows = new Map(), row = i => {
+    let r = rows.get(i); if (r) return r;
+    if (rows.size > 1500) rows.clear(); // Speicher begrenzen (~22 KB je Zeile)
+    const d = new Float64Array(n).fill(Infinity); let z = 1; hk[0] = 0; hv[0] = i; d[i] = 0;
+    while (z) { // Halde (hk = Abstand, hv = Knoten): kleinster Abstand zuerst
+      const q = hk[0], u = hv[0], lk = hk[--z], lv = hv[z];
+      for (let k = 0; ;) { let c = 2 * k + 1; if (c < z) { if (c + 1 < z && hk[c + 1] < hk[c]) c++; if (hk[c] < lk) { hk[k] = hk[c]; hv[k] = hv[c]; k = c; continue; } } hk[k] = lk; hv[k] = lv; break; }
+      if (q > d[u]) continue;
+      for (const [v, w] of E[u]) { const e = q + w; if (e < d[v]) { d[v] = e; let k = z++; while (k) { const c = (k - 1) >> 1; if (hk[c] <= e) break; hk[k] = hk[c]; hv[k] = hv[c]; k = c; } hk[k] = e; hv[k] = v; } }
+    }
+    rows.set(i, d); return d;
+  };
+  return rgMemo = { key, S, N, E, n, row, at };
 }
 const d1 = (p, q) => Math.abs(p.x - q.x) + Math.abs(p.y - q.y);
-const roadEnds = (segs, N, p) => segs.flatMap(s => { // nächster Knoten davor und danach auf jeder Strasse durch p
-  const t = q => q.x + q.y, a = s.n.findLast(i => t(N[i]) <= t(p)), b = s.n.find(i => t(N[i]) >= t(p));
-  return [a, b].filter(i => i !== undefined);
-});
+const roadEnds = ({ N, E }, segs, p) => { // nächster Knoten davor und danach auf jeder Strasse durch p; Sackgassen-Enden zählen nur, wenn es nichts anderes gibt (dort kehrt man nie um)
+  const t = q => q.x + q.y, L = segs.flatMap(s => { const a = s.n.findLast(i => t(N[i]) <= t(p)), b = s.n.find(i => t(N[i]) >= t(p)); return a === b ? [a] : [a, b]; }).filter(i => i !== undefined), M = L.filter(i => E[i].length > 1);
+  return M.length ? M : L;
+};
 // Strassenlänge für viele Paare (Halte ordnen): wie roadLen(), aber die teure Zufahrt je Punkt (snap) nur einmal, dann nur noch Tabelle D
 function roadDist() {
-  const { S, N, n, D, on } = roadGraph(), memo = new Map(), hy = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+  const g = roadGraph(), { N, row, at } = g, memo = new Map(), hy = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
   const acc = p => {
     let m = memo.get(p); if (m) return m;
-    const br = branches().find(o => inFil(p.x, p.y, o, 0.1)), s = br ? { x: br.x, y: br.y + FIL_PY * (br.s || 1) * T } : snap(p), segs = s ? S.filter(q => on(q, s.x, s.y)) : [];
-    memo.set(p, m = { br, s, segs, d: s ? hy(p, s) : 0, ends: s ? roadEnds(segs, N, s).map(i => [i, d1(s, N[i])]) : [] });
+    const br = branches().find(o => inFil(p.x, p.y, o, 0.1)), s = br ? { x: br.x, y: br.y + FIL_PY * (br.s || 1) * T } : snap(p), segs = s ? at(s) : [];
+    memo.set(p, m = { br, s, segs, d: s ? hy(p, s) : 0, ends: s ? roadEnds(g, segs, s).map(i => [i, d1(s, N[i])]) : [] });
     return m;
   };
   return (a, b) => {
     const A = acc(a), B = acc(b);
     if (!A.s || !B.s || A.br && A.br === B.br) return hy(a, b);
     let best = A.segs.some(q => B.segs.includes(q)) ? d1(A.s, B.s) : Infinity;
-    for (const [i, da] of A.ends) for (const [j, db] of B.ends) best = Math.min(best, da + D[i * n + j] + db);
+    for (const [j, db] of B.ends) { const D = row(j); for (const [i, da] of A.ends) best = Math.min(best, da + D[i] + db); } // Zeilen von b: beim Bezirk die wenigen Händler
     return A.d + (best < Infinity ? best : hy(A.s, B.s)) + B.d;
   };
 }
 function roadMid(sa, sb) {
-  const { S, N, n, D, nx, on } = roadGraph(), ends = p => roadEnds(S.filter(s => on(s, p.x, p.y)), N, p);
-  let best = S.some(s => on(s, sa.x, sa.y) && on(s, sb.x, sb.y)) ? [d1(sa, sb), -1, -1] : [Infinity]; // gleiche Strasse: direkt
-  const A = ends(sa), B = ends(sb);
-  for (const a of A) for (const b of B) { const d = d1(sa, N[a]) + D[a * n + b] + d1(N[b], sb); if (d < best[0]) best = [d, a, b]; }
+  const g = roadGraph(), { N, row, at } = g, Sa = at(sa), Sb = at(sb);
+  let best = Sa.some(s => Sb.includes(s)) ? [d1(sa, sb), -1, -1] : [Infinity]; // gleiche Strasse: direkt
+  const A = roadEnds(g, Sa, sa), B = roadEnds(g, Sb, sb);
+  for (const a of A) for (const b of B) { const d = d1(sa, N[a]) + row(b)[a] + d1(N[b], sb); if (d < best[0]) best = [d, a, b]; }
   if (!(best[1] >= 0)) return [sa, sb]; // ponytail: nicht verbunden → gerade hin (kommt im festen Netz nicht vor)
-  const w = [sa]; for (let i = best[1]; ; i = nx[i * n + best[2]]) { if (d1(N[i], w.at(-1)) > 0.5) w.push({ x: N[i].x, y: N[i].y }); if (i === best[2]) break; }
+  const w = [sa], D = row(best[2]); for (let i = best[1]; ; i = g.E[i].find(([v, l]) => D[v] + l === D[i])[0]) // nächster Knoten = der, über den der Abstand entstanden ist
+    { if (d1(N[i], w.at(-1)) > 0.5) w.push({ x: N[i].x, y: N[i].y }); if (i === best[2]) break; }
   if (d1(sb, w.at(-1)) <= 0.5 && w.length > 1) w.pop();
   w.push(sb); return w;
 }
@@ -778,18 +837,23 @@ function drawLot() {
 // Bezirk und Reihenfolge der Halte nach Strassenlänge: zwei Reihen sind 5 Kacheln auseinander, über die Hauptstrasse aber 40–70.
 const homed = (s, k) => trucks.filter(o => o !== k && o.home === s).length;
 let zMemo = { k: '' };
-function zoneOf(p) { // nach Strassenlänge, je Kachel gemerkt, bis eine Zweigstelle oder ein Band dazukommt
+function zoner() { // nach Strassenlänge, je Kachel gemerkt, bis eine Zweigstelle oder ein Band dazukommt
   const S = [fixedE('haendler'), ...branches()], key = S.map(s => s.x + ',' + s.y).join() + '|' + G.land + '|' + G.ext.length;
   if (zMemo.k !== key) zMemo = { k: key, m: new Map() };
-  const pk = Math.round(p.x / T) + ',' + Math.round(p.y / T);
-  let z = zMemo.m.get(pk);
-  if (!z) { const d = S.map(s => roadLen(p, s)); z = S[d.indexOf(Math.min(...d))]; zMemo.m.set(pk, z); }
-  return z;
+  return zMemo.f ||= (m => p => {
+    const pk = Math.round(p.x / T) * 1e5 + Math.round(p.y / T); let z = m.get(pk);
+    if (!z) { // grob über die Tabelle; roadDist() zählt bei Zweigstellen den Parkplatz-Umweg mit (< 8 Kacheln) – was so knapp ist, genau nachrechnen
+      const len = roadDist(), g = S.map(s => len(p, s)), lo = Math.min(...g) + 8 * T, d = S.map((s, i) => g[i] <= lo ? roadLen(p, s) : Infinity);
+      z = S[d.indexOf(Math.min(...d))]; m.set(pk, z);
+    }
+    return z;
+  })(zMemo.m);
 }
+const zoneOf = p => zoner()(p);
 const nearSell = k => [fixedE('haendler'), ...branches()].reduce((a, b) => roadLen(k, b) < roadLen(k, a) ? b : a);
 // LKW-Kapazität: Gebäude, deren Lager voll ist und deren Ware niemand mehr abnimmt, warten auf einen Wagen.
 // jam = gleitender Anteil solcher Gebäude (~30 s), tourT = gleitende Dauer einer Tour – beides für den Hinweis im Cockpit und über den Gebäuden
-const jammed = t => { const d = THINGS[t.type]; return (d.kind === 'grow' ? t.store >= storeCap(d) : t.out + d.n > OUT_CAP) && surplus(d.item); };
+const jammed = (t, sur = surplus) => { const d = THINGS[t.type]; return (d.kind === 'grow' ? t.store >= storeCap(d) : t.out + d.n > OUT_CAP) && sur(d.item); };
 let jam = 0, tourT = 0;
 const lkwShort = () => G.tools.spedition && jam > 0.015;
 const roadLen = (a, b) => road(a, b).reduce((s, q) => (s.d += Math.hypot(q.x - s.p.x, q.y - s.p.y), s.p = q, s), { d: 0, p: a }).d;
@@ -802,6 +866,7 @@ function parkSpot(k, s, h) { // freies Parkfeld bei Händler (eigenes Feld auf d
 function spedition(dt) {
   const stuck = t => { const d = THINGS[t.type]; return d.kind === 'grow' ? t.store >= storeCap(d) : t.out + d.n > OUT_CAP; }; // volles Lager: Arbeit steht
   const h = FIXED_E.find(f => f.type === 'haendler'), lv = toolLv('spedition');
+  const sur = surplusMemo(); let zf = null; const zoneOf = p => (zf ??= zoner())(p); // gelten für diesen Aufruf
   while (trucks.length < truckCount()) { // neue Wagen auf Händler und Zweigstellen verteilen: dorthin, wo am wenigsten stehen
     const i = trucks.length, home = [h, ...branches()].reduce((a, b) => homed(b) < homed(a) ? b : a), k = { h: lotOn() ? Math.PI / 2 : Math.PI, wait: i * 4, route: [], load: 0, sum: 0, home };
     trucks.push(k); Object.assign(k, parkSpot(k, home, h)); if (home !== h) k.h = -Math.PI / 2;
@@ -814,32 +879,31 @@ function spedition(dt) {
       const busy = new Set(trucks.flatMap(o => o.route.map(r => r.t))), val = t => t[fld(t)] * ITEMS[THINGS[t.type].item].price;
       // zuerst Gebäude, deren Ware im Plan Überschuss ist (kein Abnehmer oder 🟠 zu viel: > 1.1× Bedarf), dann wertvollste
       const { sup, dem } = rates(), over = t => { const it = THINGS[t.type].item; return !dem[it] || sup[it] > dem[it] * 1.1; };
-      const sp = {}, sur = it => sp[it] ??= surplus(it); // surplus() ist O(Gebäude) – je Ware nur einmal
       // ganz zuerst: Gebäude mit vollem Lager (dort steht die Arbeit), wertvollste zuerst
       // Rohprodukte (kind 'grow') nur, wenn sonst nichts abzuholen ist
       const raw = t => THINGS[t.type].kind === 'grow';
-      let todo = G.things.filter(t => t[fld(t)] > 0 && !busy.has(t) && sur(THINGS[t.type].item)).sort((a, b) => stuck(b) - stuck(a) || (stuck(a) ? 0 : over(b) - over(a)) || val(b) - val(a));
-      if (todo.some(t => !raw(t))) todo = todo.filter(t => !raw(t));
+      let todo = []; for (const i of idx().fac) { const t = G.things[i]; if (t.out > 0 && sur(THINGS[t.type].item) && !busy.has(t)) todo.push(t); }
+      if (!todo.length) todo = G.things.filter(t => raw(t) && t.store > 0 && !busy.has(t) && sur(THINGS[t.type].item));
+      const prio = l => { const st = new Map(l.map(t => [t, [stuck(t), over(t), val(t)]])); return l.sort((a, b) => { const p = st.get(a), q = st.get(b); return q[0] - p[0] || (p[0] ? 0 : q[1] - p[1]) || q[2] - p[2] || a.id - b.id; }); };
       // volles Lager oder Gebäude ohne Abnehmer: nicht auf den Takt warten (ohne Abnehmer schon ab 3 Stück)
       if (k.wait < lv.every && !todo.some(t => stuck(t) || t[fld(t)] > 2 && !hasConsumer(THINGS[t.type].item))) continue;
       if (!todo.length) { k.wait = lv.every - 2; continue; } // nichts zu holen: gleich nochmal schauen
       // alle freien Fahrzeuge fahren gemeinsam los. Jedes wählt den Bezirk mit der meisten Ware pro Wagen
       // (Warenwert; eigener Bezirk zählt 2×, damit nicht unnötig umgeparkt wird – weite Anfahrten kosten mehr, als ein vollerer Bezirk bringt) und lädt dort nach Priorität bis voll
-      const idle = trucks.filter(o => !o.route.length), zone = new Map(todo.map(t => [t, zoneOf(pos(t))]));
+      const idle = trucks.filter(o => !o.route.length), zone = new Map(); // Bezirk → seine Gebäude, erst nach Priorität sortiert, wenn ein Wagen hinfährt
       const work = new Map(), cnt = new Map(), add = (m, s, v) => m.set(s, (m.get(s) || 0) + v);
       const wv = t => val(t) * (stuck(t) ? 2 : 1); // Warenwert, volle Lager doppelt
-      for (const t of todo) add(work, zone.get(t), wv(t));
+      for (const t of todo) { const z = zoneOf(pos(t)); add(work, z, wv(t)); zone.has(z) ? zone.get(z).l.push(t) : zone.set(z, { l: [t], i: 0 }); }
       for (const o of trucks) if (o.route.length) add(cnt, o.home, 1);
       for (const o of idle) {
         const sc = s => (work.get(s) || 0) / ((cnt.get(s) || 0) + 1) * (s === o.home ? 2 : 1);
         const z = [...work.keys()].reduce((a, b) => sc(b) > sc(a) ? b : a, null);
         if (!z || !(work.get(z) > 0)) break; // keine Ware mehr übrig
-        let left = lv.cap;
-        for (const t of todo) {
-          if (left <= 0) break;
-          if (zone.get(t) !== z) continue;
+        let left = lv.cap; const zl = zone.get(z); if (!zl.i) prio(zl.l);
+        while (left > 0 && zl.i < zl.l.length) {
+          const t = zl.l[zl.i++];
           const p = pos(t); o.route.push({ t, x: p.x, y: p.y + 24, hot: stuck(t) }); left -= t[fld(t)];
-          add(work, z, -wv(t)); zone.delete(t);
+          add(work, z, -wv(t));
         }
         o.zone = z; add(cnt, z, 1);
       }
@@ -859,11 +923,11 @@ function spedition(dt) {
     k.wait += dt;
     if (lv.fly) k.alt = clamp((k.alt || 0) + 80 * dt, 0, 70); // Drohne steigt (landet im Depot-Zweig oben)
     if (k.load < lv.cap * 1.5 && (k.pk = (k.pk || 0) + dt) > 0.25) { // an vollem Lager vorbei: anhalten, leeren, dann weiter auf der Route
-      k.pk = 0; // ponytail: Suche über alle Gebäude 4×/s je Wagen, Raster falls es ruckelt; bis 1.5× Ladung (Wagen auf dem Heimweg halten auch)
+      k.pk = 0; // 4×/s je Wagen, nur Gebäude in der Nähe (thingsY); bis 1.5× Ladung (Wagen auf dem Heimweg halten auch)
       // nah = am Haus oder an der Stelle, wo seine Zufahrt auf die Strasse trifft (Wagen auf der Strasse sind oft >2 Kacheln vom Haus)
       const near = t => { const p = { x: pos(t).x, y: pos(t).y + 24 }; if (Math.abs(p.x - k.x) > 8 * T || Math.abs(p.y - k.y) > 8 * T) return false; const s = snap(p); return Math.hypot(p.x - k.x, p.y - k.y) < 2 * T || s && Math.hypot(s.x - k.x, s.y - k.y) < 1.5 * T; };
       const head = new Set(trucks.map(o => o.route[0]?.t)); // schon direkt angefahren: dem anderen lassen
-      const t = G.things.find(t => stuck(t) && THINGS[t.type].kind !== 'grow' && !head.has(t) && near(t) && surplus(THINGS[t.type].item) && zoneOf(pos(t)) === k.zone); // nur im eigenen Bezirk, sonst lädt er auf dem Weg zu einer fernen Zweigstelle voll
+      const t = thingsY(k.y - 24 - 8 * T, k.y - 24 + 8 * T).find(t => THINGS[t.type].kind !== 'grow' && stuck(t) && !head.has(t) && near(t) && sur(THINGS[t.type].item) && zoneOf(pos(t)) === k.zone); // nur im eigenen Bezirk, sonst lädt er auf dem Weg zu einer fernen Zweigstelle voll
       if (t) { // anderen Wagen, die es erst später eingeplant haben, wegnehmen – wer vorbeifährt, holt ab
         for (const o of trucks) o.route = o.route.filter(q => q.t !== t);
         const p = pos(t); k.route.unshift({ t, x: p.x, y: p.y + 24, hot: true }); k.path = null;
@@ -877,14 +941,13 @@ function spedition(dt) {
     if (k.path.length) continue;
     k.route.shift();
     if (r.t) { // beim Gebäude einladen
-      const it = THINGS[r.t.type].item, f = fld(r.t), n = surplus(it) ? r.t[f] : 0; // immer den ganzen Vorrat mitnehmen, auch wenn es über die Ladung geht
+      const it = THINGS[r.t.type].item, f = fld(r.t), n = sur(it) ? r.t[f] : 0; // immer den ganzen Vorrat mitnehmen, auch wenn es über die Ladung geht
       r.t[f] -= n; k.load += n; k.sum += n * ITEMS[it].price; k.cargo = k.cargo || {}; if (n) k.cargo[it] = (k.cargo[it] || 0) + n;
       earn(n * ITEMS[it].price); // gleich gutschreiben: Fahrzeuge werden nicht gespeichert, sonst wäre die Ladung beim Verlassen weg
       if (k.load >= lv.cap) { const s = nearSell(k); k.home = s; k.route = [{ ...parkSpot(k, s, h), sell: s }]; } // voll: restliche Halte auslassen, immer zum nächsten Händler (nicht verteilen)
       else { // unterwegs voll gewordenes verarbeitetes Gebäude (Arbeit steht), das kein Wagen eingeplant hat: nächstes gleich als nächsten Halt einschieben
         const busy = new Set(trucks.flatMap(o => o.route.map(q => q.t)));
-        const hot = G.things.filter(t => !busy.has(t) && THINGS[t.type].kind !== 'grow' && t.out + THINGS[t.type].n > OUT_CAP && k.load + t.out <= lv.cap && surplus(THINGS[t.type].item) && zoneOf(pos(t)) === k.zone);
-        const t = hot.reduce((b, t) => !b || Math.hypot(pos(t).x - k.x, pos(t).y - k.y) < Math.hypot(pos(b).x - k.x, pos(b).y - k.y) ? t : b, null);
+        const t = nearestY(idx().fac, k.x, k.y, t => t.out + THINGS[t.type].n > OUT_CAP && k.load + t.out <= lv.cap && !busy.has(t) && sur(THINGS[t.type].item) && zoneOf(pos(t)) === k.zone)?.t;
         if (t) { const p = pos(t); k.route.unshift({ t, x: p.x, y: p.y + 24, hot: true }); }
       }
     } else if (r.sell && k.tour0 != null) { tourT = tourT ? tourT * 0.8 + (time - k.tour0) * 0.2 : time - k.tour0; k.tour0 = null; }
@@ -893,34 +956,33 @@ function spedition(dt) {
 }
 function warnings() {
   const { sup, dem } = rates();
-  const r = v => Math.round(v || 0);
+  const r = v => Math.round(v || 0), sur = surplusMemo(), txt = {}, mk = {}; // Texte und Hersteller je Ware nur einmal pro Runde
+  const say = (k, it, f) => (txt[k] ??= {})[it] ??= f();
+  const makers = it => mk[it] ??= (l => ({ any: l.length > 0, auto: l.some(i => THINGS[G.things[i].type].kind === 'factory' || isAuto(G.things[i])) }))(idx().make[it] || []);
   for (const t of G.things) {
     const d = THINGS[t.type]; t.warn = ''; t.wl = 'red';
     if (d.kind === 'grow') {
       if (t.store >= storeCap(d)) {
-        if (lkwShort() && surplus(d.item)) { t.warn = $t`Lager voll – die Lastwagen kommen nicht nach! Kauf im Laden noch ein Fahrzeug.`; continue; }
-        if (hasConsumer(d.item)) { t.warn = $t`Zu viel ${ITEMS[d.item].name} – die Verarbeitung kommt nicht nach. Hol etwas ab oder baue mehr!`; t.wl = 'yellow'; }
-        else t.warn = $t`Lager voll! Hol ${ITEMS[d.item].name} ab und bring es zum Händler.`;
+        if (lkwShort() && sur(d.item)) { t.warn = say(0, 0, () => $t`Lager voll – die Lastwagen kommen nicht nach! Kauf im Laden noch ein Fahrzeug.`); continue; }
+        if (hasConsumer(d.item)) { t.warn = say(1, d.item, () => $t`Zu viel ${ITEMS[d.item].name} – die Verarbeitung kommt nicht nach. Hol etwas ab oder baue mehr!`); t.wl = 'yellow'; }
+        else t.warn = say(2, d.item, () => $t`Lager voll! Hol ${ITEMS[d.item].name} ab und bring es zum Händler.`);
       }
       continue;
     }
     if (t.out + d.n > OUT_CAP) {
-      if (lkwShort() && surplus(d.item)) { t.warn = $t`Lager voll – die Lastwagen kommen nicht nach! Kauf im Laden noch ein Fahrzeug.`; continue; }
-      t.warn = hasConsumer(d.item) ? $t`Lager voll – die nächste Station schafft nicht so viel ${ITEMS[d.item].name}. Hol etwas ab und verkauf es!` : $t`Lager voll! Hol ${ITEMS[d.item].name} ab und verkauf es.`;
+      if (lkwShort() && sur(d.item)) { t.warn = say(0, 0, () => $t`Lager voll – die Lastwagen kommen nicht nach! Kauf im Laden noch ein Fahrzeug.`); continue; }
+      t.warn = say(3, d.item, () => hasConsumer(d.item) ? $t`Lager voll – die nächste Station schafft nicht so viel ${ITEMS[d.item].name}. Hol etwas ab und verkauf es!` : $t`Lager voll! Hol ${ITEMS[d.item].name} ab und verkauf es.`);
       if (hasConsumer(d.item)) t.wl = 'yellow';
       continue;
     }
-    const miss = Object.keys(d.in).filter(k => (t.inS[k] || 0) < d.in[k]);
-    if (miss.length && t.wait > 5) {
-      const k = miss[0], name = ITEMS[k].name;
-      if (!G.things.some(s => THINGS[s.type].item === k)) t.warn = $t`Es fehlt ${name} – niemand stellt das her! Kauf etwas, das ${name} macht.`;
-      else {
-        const auto = G.things.some(s => THINGS[s.type].item === k && (THINGS[s.type].kind === 'factory' || isAuto(s)));
-        t.warn = auto ? $t`Wartet auf ${name} …` : $t`Bring ${name} her! (oder kauf eine Maschine, die automatisch erntet)`;
-      }
+    let k0 = null; if (t.wait > 5) for (const k in d.in) if ((t.inS[k] || 0) < d.in[k]) { k0 = k; break; }
+    if (k0) {
+      const k = k0, name = ITEMS[k].name;
+      if (!makers(k).any) t.warn = say(4, k, () => $t`Es fehlt ${name} – niemand stellt das her! Kauf etwas, das ${name} macht.`);
+      else t.warn = say(5, k, () => makers(k).auto ? $t`Wartet auf ${name} …` : $t`Bring ${name} her! (oder kauf eine Maschine, die automatisch erntet)`);
       continue;
     }
-    for (const k in d.in) if ((sup[k] || 0) < dem[k] * 0.9) { t.warn = $t`Zu wenig ${ITEMS[k].name}: gebraucht ${r(dem[k])}/min, hergestellt ${r(sup[k])}/min.`; t.wl = 'yellow'; break; }
+    for (const k in d.in) if ((sup[k] || 0) < dem[k] * 0.9) { t.warn = say(6, k, () => $t`Zu wenig ${ITEMS[k].name}: gebraucht ${r(dem[k])}/min, hergestellt ${r(sup[k])}/min.`); t.wl = 'yellow'; break; }
   }
 }
 
@@ -1055,7 +1117,8 @@ function buyDeco(k) {
 
 function interact(dt) {
   near = null; let nd = 1e9;
-  for (const t of G.things.concat(FIXED_E, branches())) { const d = reach(t); if (d < nd) { nd = d; near = t; } }
+  for (const t of thingsY(G.py - 5 * T, G.py + 5 * T).concat(FIXED_E, branches())) { // reach() reicht höchstens 3 Kacheln
+    const d = reach(t); if (d < nd) { nd = d; near = t; } }
   if (near !== lastNear) {
     lastNear = near;
     if (near && !G.seen[near.type]) { G.seen[near.type] = 1; showInfo(near); }
@@ -1099,7 +1162,7 @@ function interact(dt) {
 function soundLevels() {
   const L = { feld: 0, baum: 0, kuh: 0 };
   for (const k in THINGS) L[k] = 0;
-  for (const t of G.things) {
+  for (const t of thingsY(G.py - 6 * T, G.py + 6 * T)) {
     const p = pos(t), v = clamp(1 - dist(G.px, G.py, p.x, p.y) / (6 * T), 0, 1) * (THINGS[t.type].kind === 'factory' && !t.working ? 0.25 : 1);
     if (v > L[t.type]) L[t.type] = v;
   }
@@ -1427,7 +1490,7 @@ function shopList() {
     if (!avail(k)) continue;
     const free = freeSlot(d.area) >= 0;
     tabs[d.kind === 'grow' ? 0 : 1].push({
-      cat: catOf(k), depth: depth(d.item), icon: d.icon, name: d.name, price: d.price, info: d.info, neu: !G.things.some(t => t.type === k), have: G.things.filter(t => t.type === k).length,
+      cat: catOf(k), depth: depth(d.item), icon: d.icon, name: d.name, price: d.price, info: d.info, neu: !ofType(k).length, have: ofType(k).length,
       desc: (d.kind === 'grow' ? $t`Gibt ${d.n} ${ITEMS[d.item].icon} alle ${d.time} s` : recipe(d)) + ` · 1 ${ITEMS[d.item].icon} = ${ITEMS[d.item].price} ${$t`Fr.`}`, // Wert der Ware beim Händler
       note: free ? $t`kommt auf: ${AREAS[d.area].name}` : $t`⚠️ Kein Platz – kauf mehr Land!`, can: free,
       buy: () => {
@@ -1692,13 +1755,13 @@ function openPlan(tipsOnly) { // tipsOnly: nur die Tipp-Liste neu (1×/s), Rest 
   let blocked = 0; // was gerade auf eine freie Tasche wartet
   for (const k of types) {
     const d = THINGS[k], it = d.item, fld = d.kind === 'grow' ? 'store' : 'out', cap = d.kind === 'grow' ? storeCap(d) : OUT_CAP;
-    const ts = G.things.filter(t => t.type === k && t[fld] > 0);
+    const ts = ofType(k).filter(t => t[fld] > 0);
     if (ts.length && surplus(it)) { // nur Überschuss lässt sich abholen
       const n = ts.reduce((a, t) => a + t[fld], 0), full = ts.filter(t => t[fld] + d.n > cap).length, v = n * eur(it) + full * perMin(d) * eur(it) * M;
       blocked += v;
       tip(v, (full ? $t`📦 <b>Hole ${n} ${nm(it)} ab</b> – liegt bei ${ts.length}× ${d.name} (bei ${full} ist das Lager voll, dort steht die Arbeit!) – und verkauf es beim Händler.` : $t`📦 <b>Hole ${n} ${nm(it)} ab</b> – liegt bei ${ts.length}× ${d.name} – und verkauf es beim Händler.`), toAt(ts.find(t => t[fld] + d.n > cap) || ts[0]));
     }
-    const ripe = G.things.filter(t => t.type === k && t.ripe && !isAuto(t)).length;
+    const ripe = ofType(k).filter(t => t.ripe && !isAuto(t)).length;
     if (ripe) { const v = ripe * (d.n * eur(it) + perMin(d) * eur(it) * M); blocked += v; tip(v, $t`✨ <b>${ripe}× ${d.name} reif – ernte ${ripe * d.n} ${nm(it)}!</b> Solange du nicht erntest, wächst nichts nach.`, toAt(G.things.find(t => t.type === k && t.ripe && !isAuto(t)))); }
   }
   for (const [it, n] of Object.entries(G.inv)) {
@@ -1725,7 +1788,7 @@ function openPlan(tipsOnly) { // tipsOnly: nur die Tipp-Liste neu (1×/s), Rest 
   // eine aus voller Gebäude-Leistung 4× zu pessimistisch (Ketten laufen selten voll) – beides gab falschen Alarm oder keinen.
   const sellIt = Object.keys(cap).filter(it => cap[it] > (dem[it] || 0) * 1.1), sellN = sellIt.reduce((a, it) => a + cap[it] - (dem[it] || 0), 0);
   const sellV = sellIt.reduce((a, it) => a + (cap[it] - (dem[it] || 0)) * eur(it), 0), lvS = G.tools.spedition && toolLv('spedition');
-  const jamT = lvS ? G.things.filter(jammed) : [], jamV = jamT.reduce((a, t) => a + perMin(THINGS[t.type]) * eur(THINGS[t.type].item), 0) * M;
+  const jamT = lvS ? G.things.filter(t => jammed(t)) : [], jamV = jamT.reduce((a, t) => a + perMin(THINGS[t.type]) * eur(THINGS[t.type].item), 0) * M;
   if (sellN >= 1 && !lvS) tip(sellV * M * 0.3, $t`🚚 <b>Kein Spediteur</b>: deine Gebäude machen bis ${r(sellN)} Waren/min zum Verkaufen – die musst du alle selbst zum Händler tragen. Ein Spediteur aus dem Laden macht das für dich.`, toShop(2));
   if (lvS && lkwShort() && jamT.length >= 3) tip(jamV, $t`🚛 <b>Nicht genug LKW-Kapazität</b>: ${jamT.length} Gebäude stehen still, weil ihr Lager voll ist und kein Wagen rechtzeitig kommt. Du hast ${truckCount()}× ${lvS.name}, eine Tour dauert ≈ ${Math.round(tourT)} s. Kauf im Laden noch ein Fahrzeug oder ein grösseres.`, toShop(2));
   tips.sort((a, b) => b.v - a.v);
@@ -1737,7 +1800,7 @@ function openPlan(tipsOnly) { // tipsOnly: nur die Tipp-Liste neu (1×/s), Rest 
   };
   if (tipsOnly) { const box = $('#plan .tipbox'); if (box) { box.outerHTML = tipsHtml; bindTips($('#plan .tipbox')); } return; }
   for (const k of vis) {
-    const p = posn[k], d = THINGS[k], on = cnt[k] > 0, warn = G.things.some(t => t.type === k && t.warn);
+    const p = posn[k], d = THINGS[k], on = cnt[k] > 0, warn = ofType(k).some(t => t.warn);
     const full = cnt[k] * d.n / d.time * 60, uk = u[k] ?? 1; // läuft langsamer (Zutat fehlt): echt/möglich
     const rate = on ? `${r(full * uk)}${uk < 0.95 ? '/' + r(full) : ''} ${ITEMS[d.item].icon}/min${k === 'feld' && guelleOn() ? ' 💩×2' : ''}` : $t`${d.price} Fr. im Laden`;
     const extra = Object.keys(d.in || {}).filter(it => !vis.some(m => THINGS[m].item === it)).map(it => { const m = maker(it), c = m ? catOf(m) : it; return cats.includes(c) ? `<tspan data-goto="${c}" style="cursor:pointer">${ITEMS[it].icon}</tspan>` : ITEMS[it].icon; }).join(''); // Zutaten aus anderen Reitern, Antippen: zu deren Reiter
@@ -2185,9 +2248,10 @@ function trainX(k) { // Lok-Nase links; bremst rein, steht, beschleunigt raus
   return stop + D * ((a - TR_IN - TR_STOP) / TR_OUT) ** 2;
 }
 function trainTick(dt) {
-  for (const t of G.things) { // Zug startet so, dass er genau ankommt, wenn der Container voll ist
+  const run = new Set(trains.map(k => k.t));
+  for (const t of ofArea('terminal')) { // Zug startet so, dass er genau ankommt, wenn der Container voll ist
     const d = THINGS[t.type];
-    if (d.area === 'terminal' && !t.ripe && t.timer >= d.time - TR_IN && !trains.some(k => k.t === t)) trains.push({ t, age: t.timer - (d.time - TR_IN), y: trainLaneY(t) });
+    if (!t.ripe && t.timer >= d.time - TR_IN && !run.has(t)) trains.push({ t, age: t.timer - (d.time - TR_IN), y: trainLaneY(t) });
   }
   for (const k of trains) {
     const a0 = k.age, X = trainX(k), near = Math.hypot(G.px - k.t.x, G.py - k.y) < 1000;
@@ -2203,9 +2267,10 @@ function trainTick(dt) {
   prune(trains, k => k.age < TR_IN + TR_STOP + TR_OUT);
 }
 function drawRails(camX, vw) {
-  const ts = G.things.filter(t => THINGS[t.type].area === 'terminal');
-  for (const y of new Set(ts.map(trainLaneY))) { // je Band ein Gleis
-    const x0 = Math.max(Math.min(...ts.filter(t => trainLaneY(t) === y).map(t => t.x)) - 140, camX - 20), x1 = Math.min(WORLD.w * T, camX + vw + 20);
+  const I = idx(); if (!I.rails) { I.rails = new Map(); for (const t of ofArea('terminal')) { const y = trainLaneY(t); I.rails.set(y, Math.min(I.rails.get(y) ?? Infinity, t.x)); } }
+  for (const [y, xm] of I.rails) { // je Band ein Gleis
+    if (y < view.y - 20 || y > view.y + view.h + 20) continue;
+    const x0 = Math.max(xm - 140, camX - 20), x1 = Math.min(WORLD.w * T, camX + vw + 20);
     ctx.fillStyle = '#6b4a2b'; for (let x = x0 - x0 % 16; x < x1; x += 16) ctx.fillRect(x, y - 5, 5, 12); // Schwellen
     line('#7d7468', 3, x0, y - 2, x1, y - 2); line('#7d7468', 3, x0, y + 4, x1, y + 4);
   }
@@ -2393,9 +2458,9 @@ function sightsOn() {
 // und ein Wanderweg vom nächsten Bandweg zu allen Sehenswürdigkeiten
 function drawPanorama() {
   const list = sightsOn(), { busy } = sightMemo, C = 2.5;
-  const free = (x, y) => !busy.some(b => x + C > b[0] && x < b[1] && y + C > b[2] && y < b[3]);
+  const near = new Map(), free = (x, y) => { let l = near.get(y); if (!l) near.set(y, l = busy.filter(b => y + C > b[2] && y < b[3])); return !l.some(b => x + C > b[0] && x < b[1]); }; // Hindernisse je Zeile vorsortiert
   const ax = Math.max(ROAD_X + 2, Math.floor(bg.x / T / C) * C), bx = Math.min(WORLD.w - 1.5, (bg.x + bg.w) / T), ay = Math.max(5, Math.floor(bg.y / T / C) * C), by = Math.min(WORLD.h - 1.5, (bg.y + bg.h + 3 * T) / T);
-  for (let cx = ax; cx < bx; cx += C) for (let cy = ay; cy < by; cy += C) {
+  if (ZOOM > 0.008) for (let cx = ax; cx < bx; cx += C) for (let cy = ay; cy < by; cy += C) { // darunter ist ein Baum kleiner als ein halbes Pixel
     if (!free(cx, cy)) continue;
     const r = seeded(Math.round(cx * 31 + cy * 977) % 233280), v = r(), px = (cx + C / 2 + r() - 0.5) * T, py = (cy + C / 2 + r() - 0.5) * T;
     if (v < 0.28) Array.from({ length: 3 + Math.floor(r() * 4) }, () => [px + (r() - 0.5) * 80, py + (r() - 0.5) * 44, 0.8 + r() * 0.6]).sort((a, b) => a[1] - b[1]).forEach(f => tanne(...f)); // Wäldchen
@@ -4773,6 +4838,30 @@ function sprite(key, x, y, ox, oy, w, h, draw) {
   }
   ctx.drawImage(c, x - ox, y - oy, w, h);
 }
+// Ganze Riesenwelt im Bild (ein Haus < 4 Pixel): Dinge und Geschäftszentren als Mini-Bilder in eine eigene Ebene, alle 2 s neu statt pro Bild
+const TINY_ZOOM = 0.03, tiny = { c: document.createElement('canvas'), key: '', s: 0, img: {} };
+function drawTiny(shown, hubs) {
+  const s = ZOOM * DPR, v = view, key = [s, v.x, v.y, W, H, G.things.length, idx().ys.length, Math.floor(time / 2)].join();
+  if (key !== tiny.key || tiny.a !== idx()) {
+    const main = ctx, bs = Math.max(s * 2, 0.02); if (tiny.s !== s) { tiny.s = s; tiny.img = {}; }
+    tiny.key = key; tiny.a = idx(); tiny.c.width = cv.width; tiny.c.height = cv.height;
+    try {
+      const g = ctx = tiny.c.getContext('2d'); g.setTransform(s, 0, 0, s, -v.x * s, -v.y * s);
+      for (const h of hubs) { g.fillStyle = h.hub.ground; g.fillRect((h.x - h.w / 2) * T, (h.y - h.h) * T, h.w * T, (h.h + 0.7) * T); }
+      for (const t of shown) {
+        if (t.type === 'feld') { drawField(t); continue; }
+        const k = t.type + !!t.ripe; let c = tiny.img[k];
+        if (!c) {
+          c = tiny.img[k] = document.createElement('canvas'); c.width = Math.ceil(220 * bs); c.height = Math.ceil(180 * bs);
+          ctx = c.getContext('2d'); ctx.setTransform(c.width / 220, 0, 0, c.height / 180, 110 * c.width / 220, 160 * c.height / 180); ctx.lineCap = ctx.lineJoin = 'round';
+          const m = { ...t, x: 0, y: 0, cx: 0, cy: 0, tx: 0, ty: 0 }; try { (t.type === 'baum' ? drawTree : t.type === 'kuh' ? drawCow : m => (DRAW[t.type] || DRAW.default)(0, 0, m))(m); } finally { ctx = g; }
+        }
+        const p = pos(t); g.drawImage(c, p.x - 110, p.y - 160, 220, 180);
+      }
+    } finally { ctx = main; }
+  }
+  ctx.drawImage(tiny.c, v.x, v.y, cv.width / s, cv.height / s);
+}
 function drawAlps() {
   const Wp = alps.Wp;
   mountainRange(alps.farR, alps.far, -40, '#9db3cf', '#7f97b5', -180);
@@ -5227,7 +5316,7 @@ function folkTick(dt) {
     }
     if ((f.wait -= dt) > 0) continue;
     if (!f.home) { // erstes Mal: zu Hause auftauchen (Hof, Dorfhäuser, Dorfgebäude)
-      const homes = [fixedE('hof'), ...townOn().map(b => ({ x: b.x * T, y: b.y * T })), ...G.things.filter(t => THINGS[t.type].area === 'dorf')], h = homes[f.id % homes.length];
+      const homes = [fixedE('hof'), ...townOn().map(b => ({ x: b.x * T, y: b.y * T })), ...ofArea('dorf')], h = homes[f.id % homes.length];
       f.home = { x: h.x + rndf(-14, 14), y: h.y + 8 }; Object.assign(f, f.home);
     }
     if (f.out) { // heim, mit dem, was man geholt hat
@@ -5715,19 +5804,21 @@ function render() {
   // Weide-Zaun
   for (const P of pastures()) {
     const pa = { x: P.x * T, y: P.y * T, w: P.w * T, h: P.h * T };
+    if (pa.y > camY + vh + 30 || pa.y + pa.h < camY - 30 || pa.x > camX + vw + 30 || pa.x + pa.w < camX - 30) continue;
     ctx.fillStyle = 'rgba(140,200,90,.18)'; ctx.fillRect(pa.x, pa.y, pa.w, pa.h);
     ctx.strokeStyle = '#8b6a43'; ctx.lineWidth = 3; ctx.strokeRect(pa.x, pa.y, pa.w, pa.h); ctx.strokeRect(pa.x, pa.y - 8, pa.w, pa.h);
     ctx.fillStyle = '#6b4a2b'; for (let x = pa.x; x <= pa.x + pa.w; x += T) { ctx.fillRect(x - 2, pa.y - 14, 4, 16); ctx.fillRect(x - 2, pa.y + pa.h - 14, 4, 16); }
     ctx.fillStyle = '#4f8ec9'; rrect(pa.x + pa.w - 90, pa.y + pa.h - 40, 60, 22, 6); ctx.fill(); // Wassertrog
   }
-  for (const s of sightsOn()) if (s.hub) drawHub(s); // Pflaster der Geschäftszentren unter die freien Plätze
+  const mini = ZOOM < TINY_ZOOM;
+  if (!mini) for (const s of sightsOn()) if (s.hub && s.y * T > camY - 80 && (s.y - s.h) * T < camY + vh + 80 && (s.x + s.w / 2) * T > camX - 80 && (s.x - s.w / 2) * T < camX + vw + 80) drawHub(s); // Pflaster der Geschäftszentren unter die freien Plätze
   // freie Plätze
   ctx.setLineDash([8, 6]); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2;
+  sightsOn(); const I = idx(), fk = [G.land, G.ext?.length, WORLD.w, sightMemo.gen].join();
+  if (I.fk !== fk) { I.fk = fk; I.free = {}; for (const a in AREAS) { const used = new Set(ofArea(a).map(t => t.slot)), l = I.free[a] = []; for (let i = 0, n = slotsAvail(a); i < n; i++) if (!used.has(i)) l.push(slotPos(a, i)); } }
   for (const a in AREAS) {
-    const used = new Set(G.things.filter(t => THINGS[t.type].area === a).map(t => t.slot));
-    for (let i = 0, n = slotsAvail(a); i < n; i++) {
-      if (used.has(i)) continue;
-      const p = slotPos(a, i); if (!vis(p.x, p.y)) continue;
+    for (const p of I.free[a]) {
+      if (!vis(p.x, p.y)) continue;
       if (a === 'acker') ctx.strokeRect(p.x - 2.5 * T, p.y - 1.5 * T, 5 * T, 3 * T);
       else if (AREAS[a].hub) { if (AREAS[a].ground > '#b') ctx.strokeStyle = 'rgba(40,40,40,.4)'; ctx.strokeRect(p.x - 1.3 * T, p.y - 2 * T, 2.6 * T, 2.2 * T); ctx.strokeStyle = 'rgba(255,255,255,.55)'; } // helles Pflaster: dunkel stricheln
       else if (a === 'dorf') ctx.strokeRect(p.x - 1.3 * T, p.y - 2 * T, 2.6 * T, 2.2 * T);
@@ -5738,9 +5829,10 @@ function render() {
   drawLot(); drawRails(camX, vw);
   const sOn = sightsOn().filter(s => !s.town && (s.x + s.w / 2) * T > camX - 50 && (s.x - s.w / 2) * T < camX + vw + 50 && s.y * T > camY - 60 && (s.y - s.h) * T < camY + vh + 60);
   for (const s of sOn) if (!s.hub && SIGHTS[s.k].flat) SIGHT_DRAW[s.k](s.x * T, s.y * T, s.w * T, s.h * T); // flach: man läuft darüber
-  for (const t of G.things) if (t.type === 'feld' && vis(t.x, t.y)) drawField(t);
+  const shown = thingsY(camY - 60, camY + vh + 260).filter(t => { const p = pos(t); return vis(p.x, p.y); });
+  if (mini) drawTiny(shown, sightsOn().filter(s => s.hub)); else for (const t of shown) if (t.type === 'feld') drawField(t);
   // nach y sortiert zeichnen
-  const list = G.things.filter(t => t.type !== 'feld' && vis(pos(t).x, pos(t).y)).map(t => [pos(t).y, t]).concat(FIXED_E.map(f => [f.y, f]), [[G.py, null]],
+  const list = (mini ? [] : shown).filter(t => t.type !== 'feld').map(t => [pos(t).y, t]).concat(FIXED_E.map(f => [f.y, f]), [[G.py, null]],
     G.deco.filter(d => DECOS[d.type].where === 'land' && vis(d.x, d.y)).map(d => [d.y, d]), trucks.filter(k => vis(k.x, k.y)).map(k => [k.alt > 5 ? 1e9 + k.y : k.y, { truck: k }]), trains.filter(k => vis(trainX(k) + 100, k.y)).map(k => [k.y, { train: k }]), folk.filter(f => f.home && vis(f.x, f.y)).map(f => [f.y, { folk: f }]), evNow && !EVENTS[evNow.k].sky ? [[evNow.y, { ev: evNow }]] : [], townOn().filter(b => vis(b.x * T, b.y * T)).map(b => [b.y * T, { town: b }]),
     sOn.filter(s => !s.hub && !SIGHTS[s.k].flat).map(s => [s.y * T, { sight: s }]));
   const gh = G.carry && ghostPos();
@@ -5776,8 +5868,8 @@ function render() {
   for (const b of branches()) if (vis(b.x, b.y)) label(b.x, b.y + (FIL[3] * (b.s || 1) + 0.1) * T, DECOS[b.type].name, 13);
   for (const s of sOn) s.hub ? label(s.x * T, s.y * T + 22, `${s.hub.icon} ${s.hub.name}`, 18) : label(s.x * T, s.y * T + 18, `${G.pass[s.k] ? '✅' : '📸'} ${SIGHTS[s.k].name}`, 14);
   for (const r of cityPlan().rows) if (r.r && vis((ROAD_X - 5) * T, r.y * T)) citySign((ROAD_X - 5) * T, r.y * T, `${r.r.icon} ${r.r.name}`); // Ortstafel je Region
-  for (const t of G.things) {
-    const p = pos(t); if (!vis(p.x, p.y)) continue;
+  if (!mini) for (const t of shown) { // Warnpunkte wären hier kleiner als ein halbes Pixel
+    const p = pos(t);
     const d = THINGS[t.type], top = topOf(t);
     if (far) ; // Name, Lagerstand und ✨ sind hier unlesbar; Warnungen bleiben
     else if (d.kind === 'factory') {
