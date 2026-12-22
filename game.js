@@ -156,6 +156,7 @@ async function login(h) {
       online = false; // Netz weg → lokal weiter
     }
   }
+  try { server = await unpack(server); if (!pin) return; } catch (e) { return pin && drawPin($t`Hat nicht geklappt – nochmal versuchen.`); } // lieber nicht starten als mit leerer Welt
   if (!online && pin.p.pinHash !== h) {
     shakeDots(); return drawPin(pin.p.pinHash ? $t`Falscher Code 🙈` : $t`Ohne Internet kannst du dich auf diesem Gerät noch nicht anmelden.`);
   }
@@ -446,7 +447,8 @@ function newGame() {
 }
 function loadGame(server) {
   newGame();
-  const local = store.get(saveKey()), rv = s => +s?.rev || 0;
+  let local = store.get(saveKey()); if (local?.z) local = null; // gepackt liegt nur, was genauso auf dem Server ist
+  const rv = s => +s?.rev || 0;
   // Zähler nur vergleichen, wenn beide einen haben – alte Spielstände (ohne rev) wie früher nach Zeit
   const s = rv(server) && rv(local) && rv(server) !== rv(local) ? (rv(server) > rv(local) ? server : local) : (server?.savedAt || 0) > (local?.savedAt || 0) ? server : local;
   if (s) {
@@ -460,7 +462,7 @@ function loadGame(server) {
     G.nid ||= 1; G.stage = Math.min(G.stage, STAGES.length - 1); G.unlocks = Math.min(G.unlocks, UNLOCKS.length);
     for (const k in G.tools) G.tools[k] = TOOLS[k] ? clamp(G.tools[k] | 0, 0, TOOLS[k].levels.length - 1) : 0;
     G.inv = Object.fromEntries(Object.entries(G.inv || {}).filter(([k, n]) => ITEMS[k] && n > 0).map(([k, n]) => [k, n | 0]));
-    G.things = G.things.filter(t => THINGS[t.type]); // falls ein Typ entfernt wurde
+    G.things = G.things.filter(t => THINGS[t.type]).map(t => ({ x: 0, y: 0, ...T_DEF, inS: {}, ...t })); // falls ein Typ entfernt wurde; weggelassene Felder ergänzen (x/y setzt relayout)
     G.deco = (G.deco || []).filter(d => DECOS[d.type]);
     if (G.carry && !DECOS[G.carry]) G.carry = null;
     G.ext = (Array.isArray(G.ext) ? G.ext : []).filter(k => AREAS[k]);
@@ -476,18 +478,47 @@ function loadGame(server) {
 // Laufzeit-Felder nicht speichern, Kommazahlen kürzen: hält den Spielstand klein
 const SKIP = new Set(['warn', 'wl', 'working', 'ang']);
 const slim = (k, v) => SKIP.has(k) ? undefined : typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 100) / 100 : v;
+const T_DEF = { timer: 0, ripe: false, store: 0, out: 0, prog: 0, wait: 0 };
+function lean(t) { // Ding ohne Laufzeit-Felder, Nullwerte und Platz (kommt beim Laden aus dem slot) – halbiert den Spielstand
+  const o = {};
+  for (const k in t) { const v = t[k]; if (k !== 'x' && k !== 'y' && k !== 'inS' && !SKIP.has(k) && v !== T_DEF[k]) o[k] = k === 'wait' ? Math.min(6, Math.ceil(v)) : slim(k, v); } // wait: zählt nur, ob > 5
+  for (const k in t.inS) if (t.inS[k]) (o.inS ??= {})[k] = t.inS[k];
+  return o;
+}
+function saveText() { const { things, ...rest } = G; return JSON.stringify(rest, slim).slice(0, -1) + ',"things":' + JSON.stringify(things.map(lean)) + '}'; }
+// Der Server nimmt höchstens MAX_SAVE (worker/index.js): grosse Stände gehen gepackt (gzip + base64 in z) hinauf. things: null lässt alte, noch offene Tabs
+// beim Laden abbrechen, statt mit einer leeren Welt weiterzuspielen und sie zu speichern
+const PACK_AT = 250e3;
+async function pack(s, g) {
+  const buf = new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+  let b = ''; for (let i = 0; i < buf.length; i += 32768) b += String.fromCharCode(...buf.subarray(i, i + 32768));
+  return JSON.stringify({ v: 1, rev: g.rev, savedAt: g.savedAt, things: null, z: btoa(b) });
+}
+async function unpack(s) {
+  if (!s?.z) return s;
+  const t = await new Response(new Blob([Uint8Array.from(atob(s.z), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  return { ...JSON.parse(t), rev: s.rev, savedAt: s.savedAt };
+}
+let packing = false, saveLen = 0; const saveBad = { local: false, cloud: false, t: -1e9 };
+function saveWarn(refused) { // höchstens alle 5 Min
+  if (!G || !(refused || saveBad.local && (saveBad.cloud || !online)) || performance.now() - saveBad.t < 3e5) return;
+  saveBad.t = performance.now();
+  toast(saveBad.local ? $t`⚠️ Achtung: Dein Spiel kann gerade nicht gespeichert werden!` : $t`⚠️ Speichern im Internet klappt nicht – dein Spiel ist nur auf diesem Gerät gespeichert.`);
+}
 // leaving: Seite wird verlassen → keepalive (Browser erlauben dafür höchstens 64 KB)
 function save(cloud, leaving) {
   if (!G) return;
   G.savedAt = Date.now();
-  const up = cloud && online && KEY;
+  const up = cloud && online && KEY && !packing;
   if (up) G.rev = (G.rev || 0) + 1; // Server lehnt ältere Stände ab (anderes Gerät/alter Tab hat weitergespielt)
-  const s = JSON.stringify(G, slim);
-  try { localStorage.setItem(saveKey(), s); } catch (e) {}
+  const s = saveText(); saveLen = s.length;
+  try { localStorage.setItem(saveKey(), s); saveBad.local = false; } catch (e) { saveBad.local = true; saveWarn(); }
   if (!up) return;
-  const g = G, body = `{"id":${JSON.stringify(P.id)},"pin":${JSON.stringify(KEY)},"save":${s}}`;
-  fetch(API + '/save', { method: 'POST', keepalive: !!leaving && body.length < 60e3, headers: { 'content-type': 'text/plain' }, body })
-    .then(r => { if (r.status === 409 && G === g) stale(); }).catch(() => {});
+  const g = G, head = `{"id":${JSON.stringify(P.id)},"pin":${JSON.stringify(KEY)},"save":`;
+  const send = body => fetch(API + '/save', { method: 'POST', keepalive: !!leaving && body.length < 60e3, headers: { 'content-type': 'text/plain' }, body })
+    .then(r => { if (r.status === 409 && G === g) return stale(); saveBad.cloud = !r.ok; if (!r.ok && G === g) saveWarn(true); }).catch(() => { saveBad.cloud = true; if (G === g) saveWarn(); });
+  if (s.length < PACK_AT || !window.CompressionStream) { send(head + s + '}'); return; }
+  packing = true; pack(s, { rev: G.rev, savedAt: G.savedAt }).then(z => send(head + z + '}')).catch(() => { saveBad.cloud = true; }).finally(() => { packing = false; });
 }
 function stale() { // anderswo weitergespielt: diesen (alten) Stand verwerfen, neu anmelden lädt den neueren
   G = null; KEY = null; closeModals(); renderSelect();
@@ -625,7 +656,7 @@ function step(dt) {
   for (const f of floaters) { f.t += dt; f.y -= dt * 30; }
   for (const p of particles) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += dt * 6; }
   prune(packages, k => k.t < 1); prune(floaters, f => f.t < 1.6); prune(particles, p => p.life > 0);
-  if ((acc.save += dt) > 5) { acc.save = 0; acc.cloud = (acc.cloud || 0) + 1; save(acc.cloud % 6 === 0); } // lokal alle 5 s, Server alle 30 s
+  if ((acc.save += dt) > 5) { acc.save = 0; acc.cloud = (acc.cloud || 0) + 1; save(acc.cloud % (saveLen < PACK_AT ? 6 : 24) === 0); } // lokal alle 5 s, Server alle 30 s (grosse, gepackte Stände alle 2 Min)
   AU.update(soundLevels());
 }
 const rndf = (a, b) => a + Math.random() * (b - a);

@@ -81,6 +81,8 @@ var TR = {
 
     '🔒 {} Jahre': '🔒 {} years', '✨ neu': '✨ new', 'Neuer Spieler': 'New player',
     'Wer spielt?': "Who's playing?", 'Wer spielt? (offline – Spielstand nur auf diesem Gerät)': "Who's playing? (offline – game saved on this device only)",
+    "⚠️ Achtung: Dein Spiel kann gerade nicht gespeichert werden!": "⚠️ Careful: your game can't be saved right now!",
+    "⚠️ Speichern im Internet klappt nicht – dein Spiel ist nur auf diesem Gerät gespeichert.": "⚠️ Saving online isn't working – your game is only saved on this device.",
     "Du hast auf einem anderen Gerät weitergespielt. Melde dich nochmal an, dann geht es dort weiter.": "You kept playing on another device. Log in again to continue from there.",
     'Es gibt schon zu viele Spieler.': 'There are already too many players.', 'Hat nicht geklappt – ist das Internet an?': "That didn't work – is the internet on?",
     'Hallo {}! Gib deinen Geheimcode ein.': 'Hi {}! Enter your secret code.',

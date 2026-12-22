@@ -5,7 +5,7 @@
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'content-type', 'content-type': 'application/json' };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: CORS });
 const DEFAULT = [{ id: 'lorenz', name: 'Lorenz', age: 9 }, { id: 'adrian', name: 'Adrian', age: 7 }];
-const MAX_FAILS = 5, LOCK_MS = 2 * 60e3, TTL = 10 * 60e3, MAX_SAVE = 300e3, MAX_PROFILES = 100;
+const MAX_FAILS = 5, LOCK_MS = 2 * 60e3, TTL = 10 * 60e3, MAX_SAVE = 900e3, MAX_PROFILES = 100;
 
 const get = async (db, k) => { const r = await db.prepare('SELECT v FROM kv WHERE k=?').bind(k).first(); return r ? JSON.parse(r.v) : null; };
 const put = (db, k, v) => db.prepare('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind(k, JSON.stringify(v)).run();

@@ -36,7 +36,7 @@ Ein Aufbau- und Entdeckerspiel im Browser für Kinder (7–10 Jahre). Läuft auf
 **Familien & Spieler:** Auf dem Startbildschirm wählt man zuerst die Familie, dann den Spieler. Lorenz und Adrian gehören zur Standard-Familie „M“ (Profile ohne `fam`). Mit **＋ Neue Familie** legt man eine Familie zusammen mit ihrem ersten Spieler an; weitere Spieler kommen innerhalb der Familie dazu (max. 100 Profile insgesamt). Beim ersten Start legt jeder einen 4-stelligen Code fest. Code vergessen → Rechenaufgaben lösen (Schwierigkeit nach Alter).
 
 **Aussehen:** Mit 🎨 auf der Spielerkarte stellt man das Aussehen ein (Haut, Gesicht, Haare, Frisur, Augen, Sommersprossen, Brille, Kopfbedeckung, T-Shirt, Hose, Schuhe – Optionen in `data.js` → `LOOK`); es wird pro Gerät gespeichert, mit dem Spielstand synchronisiert und gilt auch für die Figur im Spiel.
-Spielstände werden online gespeichert (Cloudflare Worker + D1, Ordner `worker/`) und sind auf jedem Gerät verfügbar: lokal alle 5 s, Server alle 30 s und beim Verlassen. Ohne Internet läuft das Spiel lokal weiter; der neuere Stand gewinnt.
+Spielstände werden online gespeichert (Cloudflare Worker + D1, Ordner `worker/`) und sind auf jedem Gerät verfügbar: lokal alle 5 s, Server alle 30 s (grosse Welten ab 250 KB gzip-gepackt alle 2 Min.) und beim Verlassen. Klappt das Speichern nicht, erscheint eine Warnung. Ohne Internet läuft das Spiel lokal weiter; der neuere Stand gewinnt.
 Der Code wird am Server geprüft (5 Fehlversuche → 2 Min. Sperre), die Rechenaufgaben zur Wiederherstellung stellt und prüft ebenfalls der Server.
 
 ## Neue Produktionskette hinzufügen
