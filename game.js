@@ -1256,7 +1256,8 @@ function landFeats(l) { // was kommt bei Land-Stufe l dazu? [{ic, t, d}]
   }
   if (!f.length) { // Stufe ohne neues Gebiet: neue Gebäude in einem Geschäftszentrum
     const th = Object.values(THINGS).filter(t => t.land === l && !UNLOCKS.flat().some(u => THINGS[u] === t));
-    if (th.length) f.push({ ic: th[0].icon, t: $t`${AREAS[th[0].area].name} wächst!`, d: th.map(t => `${t.icon} ${t.name}`).join(' · ') });
+    if (th[0]?.big) f.push({ ic: th[0].icon, t: $t`Grossprojekt: ${th[0].name}!`, d: $t`${AREAS[th[0].area].name} · braucht Waren aus vielen Ketten gleichzeitig 💪` });
+    else if (th.length) f.push({ ic: th[0].icon, t: $t`${AREAS[th[0].area].name} wächst!`, d: th.map(t => `${t.icon} ${t.name}`).join(' · ') });
   }
   const i = HOF_LV.indexOf(l);
   if (i >= 0) f.push({ ic: '🏡', t: $t`Dein Bauernhof bekommt ${HOF_ADD[i]}!`, d: $t`Lauf hin und schau ihn dir an!` });
@@ -3608,6 +3609,15 @@ function emblem(x, y, t, sz = 22) { // Produkt thront auf dem Dach und hüpft, s
   const j = t.working ? Math.abs(Math.sin(time * 4 + t.id)) * 4 : 0;
   ctx.font = `${sz}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(ITEMS[THINGS[t.type].item].icon, x, y - j);
 }
+const bigDraw = f => (x, y, t) => { // Grossprojekt: Haus seines Zentrums mit goldenen Masten, Wimpelkette und rotem Teppich
+  for (const d of [-60, 60]) { line('#d9a520', 3, x + d, y + 4, x + d, y - 112); ellipse(x + d, y - 115, 4, 4, '#ffd84a'); }
+  for (let i = 1; i < 12; i++) { // Wimpel wehen, solange gearbeitet wird
+    const k = i / 12, px = x - 60 + 120 * k, py = y - 112 + 56 * k * (1 - k), w = t.working ? Math.sin(time * 5 + i) * 2 : 0;
+    ctx.fillStyle = ['#d8232a', '#ffd84a', '#2f6fc4', '#2f9a4e'][i % 4]; ctx.beginPath(); ctx.moveTo(px - 4, py); ctx.lineTo(px + 4, py); ctx.lineTo(px + w, py + 9); ctx.fill();
+  }
+  f(x, y, t); // Haus zuletzt: Wimpel verdecken das Schild nicht
+  ctx.fillStyle = '#c8102e'; ctx.beginPath(); ctx.moveTo(x - 9, y); ctx.lineTo(x + 9, y); ctx.lineTo(x + 14, y + 10); ctx.lineTo(x - 14, y + 10); ctx.fill();
+};
 const BIZ = {
   industrie(x, y, t) { // Backstein-Halle mit Sheddach (Glas zeigt nach Norden) und rauchendem Kamin
     ellipse(x + 6, y, 62, 10, 'rgba(0,0,0,.22)');
@@ -3730,7 +3740,7 @@ const BIZ = {
     emblem(x + 38, y - 44, t, 18); sign(x - 10, y - 8, bname(t));
   },
 };
-for (const [k, d] of Object.entries(THINGS)) if (AREAS[d.area].hub && d.kind === 'factory') DRAW[k] = BIZ[d.area];
+for (const [k, d] of Object.entries(THINGS)) if (AREAS[d.area].hub && d.kind === 'factory') DRAW[k] = d.big ? bigDraw(BIZ[d.area]) : BIZ[d.area];
 const crateOf = (t, x, y, c) => { if (t.store > 0) crate(x, y, c, Math.min(t.store, 12)); };
 DRAW.kraftwerk = (x, y, t) => { // Staumauer mit Stausee dahinter, unten das Maschinenhaus, daneben ein Strommast
   const g = grown(t);
