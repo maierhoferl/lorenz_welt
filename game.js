@@ -275,26 +275,29 @@ function logMinute() {
 // Fehlt einem Gebäude eine Zutat, läuft es langsamer (u < 1) – das zieht durch die ganze Kette.
 // sup = was wirklich herauskommt; dem = was die Abnehmer nehmen würden, wenn genau diese Ware reichen würde.
 let ratesMemo = null;
-function rates() { // ponytail: Ergebnis hängt nur an der Anzahl je Typ, Dinge kommen nur dazu → Cache bis G.things wächst/ersetzt wird
-  if (ratesMemo?.a === G.things && ratesMemo.n === G.things.length) return ratesMemo.v;
+function rates() { // ponytail: Ergebnis hängt nur an der Anzahl je Typ (Dinge kommen nur dazu) und an der Gülle (Weizen ×2) → Cache, bis sich das ändert
+  if (ratesMemo?.a === G.things && ratesMemo.n === G.things.length && ratesMemo.f === THINGS.feld.n) return ratesMemo.v;
   const cnt = {}, u = {}, bind = {};
   for (const t of G.things) cnt[t.type] = (cnt[t.type] || 0) + 1;
   const ks = Object.keys(cnt), pm = (k, v) => cnt[k] * v / THINGS[k].time * 60;
   let sup, use;
   for (let n = 0; n < 60; n++) { // ponytail: Fixpunkt mit fester Rundenzahl, reicht für die ≤ 6 Stufen tiefen Ketten
     sup = {}; use = {};
-    for (const k of ks) { const d = THINGS[k]; sup[d.item] = (sup[d.item] || 0) + pm(k, d.n) * (u[k] ?? 1); for (const i in d.in) use[i] = (use[i] || 0) + pm(k, d.in[i]) * (u[k] ?? 1); }
+    for (const k of ks) { const d = THINGS[k]; sup[d.item] = (sup[d.item] || 0) + pm(k, d.n) * (u[k] ?? 1); for (const i in d.in) use[i] = (use[i] || 0) + pm(k, d.in[i]) * Math.max(u[k] ?? 1, 1e-6); } // nie ganz 0: sonst sähe eine fehlende Zutat in der nächsten Runde „gedeckt“ aus
     for (const k of ks) {
       const d = THINGS[k]; if (!d.in) continue;
       const q = Object.keys(d.in).map(i => [i, use[i] ? (sup[i] || 0) / use[i] : 1]).sort((a, b) => a[1] - b[1]);
-      u[k] = Math.min(1, Math.max(u[k] ?? 1, 1e-3) * q[0][1]); bind[k] = q.filter(e => e[1] < q[0][1] + 0.02).map(e => e[0]); // knappste Zutat(en)
+      u[k] = Math.min(1, Math.max(u[k] ?? 1, 1e-6) * q[0][1]); bind[k] = q.filter(e => e[1] < q[0][1] + 0.02).map(e => e[0]); // knappste Zutat(en)
     }
   }
-  const dem = {}, need = {}; // ponytail: Abnehmer, die an dieser Ware hängen, zählen voll – auch wenn noch eine zweite Zutat knapp wäre
-  for (const k of ks) for (const i in THINGS[k].in) { dem[i] = (dem[i] || 0) + pm(k, THINGS[k].in[i]) * (u[k] === 1 || bind[k].includes(i) ? 1 : u[k]); need[i] = (need[i] || 0) + pm(k, THINGS[k].in[i]); } // need: alle Abnehmer voll – auch die 2. knappe Zutat zeigt sich als „zu wenig“
-  ratesMemo = { a: G.things, n: G.things.length, v: { sup, dem, need, u, cnt } };
+  const dem = {}; // ponytail: Abnehmer, die an dieser Ware hängen, zählen voll – auch wenn noch eine zweite Zutat knapp wäre
+  for (const k of ks) for (const i in THINGS[k].in) dem[i] = (dem[i] || 0) + pm(k, THINGS[k].in[i]) * (u[k] === 1 || bind[k].includes(i) ? 1 : u[k]);
+  ratesMemo = { a: G.things, n: G.things.length, f: THINGS.feld.n, v: { sup, dem, u, cnt } };
   return ratesMemo.v;
 }
+// Echter Engpass – EINE Regel für Tipps, Ketten-Pfeile und Warnungen: es kommt weniger heraus, als die Abnehmer jetzt nehmen könnten,
+// und ihre Lager sind auch wirklich nicht alle voll (sonst bremst etwas anderes, z. B. volles Ausgangslager)
+const short = (it, sur = surplus) => { const { sup, dem } = rates(); return (sup[it] || 0) < (dem[it] || 0) * 0.9 && !sur(it); };
 const pos = t => t.type === 'kuh' ? { x: t.cx, y: t.cy } : { x: t.x, y: t.y };
 const age = () => P.age + STAGES[G.stage].add;
 const avail = k => G.land >= (THINGS[k].land || 0) && !UNLOCKS.slice(G.unlocks).flat().includes(k); // schon im Laden?
@@ -1013,7 +1016,7 @@ function warnings() {
       else t.warn = say(5, k, () => makers(k).auto ? $t`Wartet auf ${name} …` : $t`Bring ${name} her! (oder kauf eine Maschine, die automatisch erntet)`);
       continue;
     }
-    for (const k in d.in) if ((sup[k] || 0) < dem[k] * 0.9) { t.warn = say(6, k, () => $t`Zu wenig ${ITEMS[k].name}: gebraucht ${r(dem[k])}/min, hergestellt ${r(sup[k])}/min.`); t.wl = 'yellow'; break; }
+    for (const k in d.in) if (short(k, sur)) { t.warn = say(6, k, () => $t`Zu wenig ${ITEMS[k].name}: gebraucht ${r(dem[k])}/min, hergestellt ${r(sup[k])}/min.`); t.wl = 'yellow'; break; }
   }
 }
 
@@ -1700,7 +1703,7 @@ function openPlan(tipsOnly) { // tipsOnly: nur die Tipp-Liste neu (1×/s), Rest 
   const makers = it => types.filter(k => THINGS[k].item === it);
   const dep = k => depth[k] ?? (depth[k] = THINGS[k].kind === 'grow' ? 0 : 1 + Math.max(0, ...Object.keys(THINGS[k].in).flatMap(it => makers(it).map(dep))));
   types.forEach(dep);
-  const { sup, dem, need, u, cnt: c0 } = rates(), cnt = {};
+  const { sup, dem, u, cnt: c0 } = rates(), cnt = {};
   for (const k of types) cnt[k] = c0[k] || 0;
   const cap = {}; // volle Kapazität je Ware (alle Gebäude laufen ohne Wartezeit)
   for (const k of types) { const d = THINGS[k]; cap[d.item] = (cap[d.item] || 0) + cnt[k] * d.n / d.time * 60; }
@@ -1722,7 +1725,7 @@ function openPlan(tipsOnly) { // tipsOnly: nur die Tipp-Liste neu (1×/s), Rest 
     const it = THINGS[k].item;
     users(k).forEach(f => {
       const on = cnt[k] && cnt[f];
-      const color = !on ? '#bbb' : sup[it] < dem[it] * 0.9 ? '#d23b2b' : sup[it] > dem[it] * 1.1 ? '#e39b1c' : '#3d8b2f';
+      const color = !on ? '#bbb' : short(it) ? '#d23b2b' : sup[it] > dem[it] * 1.1 ? '#e39b1c' : '#3d8b2f';
       E.push({ a: k, b: f, color, long: col[f] - col[k] > 1 });
     });
   }
@@ -1769,7 +1772,7 @@ function openPlan(tipsOnly) { // tipsOnly: nur die Tipp-Liste neu (1×/s), Rest 
     const it = THINGS[k].item, top = Math.min(...out.map(e => e.y1)), c = out.find(e => e.color !== '#bbb')?.color || '#bbb';
     const x = posn[k].x + NW + 6; // zweizeilig: Produktion / → Abnahme, sonst ragt es unter das nächste Kästchen
     const ly = top - (cnt[k] ? 20 : 6); y0 = Math.min(y0, ly - 16);
-    labels += `<text data-fit="${GX - 10}" x="${x}" y="${ly}" font-size="12" font-weight="700" fill="${c}" stroke="#fbf4e4" stroke-width="4" paint-order="stroke">${cnt[k] ? `Σ ${ITEMS[it].icon} ${rateTxt(it)}<tspan x="${x}" dy="14">→ ${r(dem[it] || 0)}/min</tspan>` : ITEMS[it].icon}</text>`;
+    labels += `<text data-l="${k}" data-fit="${GX - 10}" x="${x}" y="${ly}" font-size="12" font-weight="700" fill="${c}" stroke="#fbf4e4" stroke-width="4" paint-order="stroke">${cnt[k] ? `Σ ${ITEMS[it].icon} ${rateTxt(it)}<tspan x="${x}" dy="14">→ ${r(dem[it] || 0)}/min</tspan>` : ITEMS[it].icon}</text>`;
   }
   edges += labels;
   // Tipps: alles, was gerade Geld kostet oder bringen würde – bewertet als ≈ Fr. in den nächsten M Minuten
@@ -1802,10 +1805,10 @@ function openPlan(tipsOnly) { // tipsOnly: nur die Tipp-Liste neu (1×/s), Rest 
   }
   if (bagCount() >= bagCap()) tip(blocked + 1, $t`🎒 <b>Deine Tasche ist voll!</b> Leere sie zuerst – sonst kannst du nichts ernten oder abholen.`, toSell);
   for (const it in ITEMS) {
-    const s = sup[it] || 0, dm = dem[it] || 0, nd = need[it] || 0, makes = makers(it).map(k => THINGS[k].name).join(' / ');
+    const s = sup[it] || 0, dm = dem[it] || 0, built = makers(it).filter(k => cnt[k]), makes = makers(it).map(k => THINGS[k].name).join(' / ');
     // Hersteller hungern selbst (u < 0.9)? Dann bringen mehr davon nichts – der Tipp steht weiter oben in der Kette
-    if (nd && s < nd * 0.9 && !(s && makers(it).filter(k => cnt[k]).every(k => (u[k] ?? 1) < 0.9))) {
-      tip((nd - s) * endVal(it) * M, $t`🔴 <b>Zu wenig ${nm(it)}</b>: gebraucht ${r(nd)}/min, hergestellt ${r(s)}/min.` + ' ' + (s ? $t`Kauf mehr ${makes}.` : $t`Niemand macht ${ITEMS[it].name} – kauf ${makes}!`), makers(it).length && toBuy(makers(it)[0]));
+    if (short(it) && !(built.length && built.every(k => (u[k] ?? 1) < 0.9))) {
+      tip((dm - s) * endVal(it) * M, $t`🔴 <b>Zu wenig ${nm(it)}</b>: gebraucht ${r(dm)}/min, hergestellt ${r(s)}/min.` + ' ' + (built.length ? $t`Kauf mehr ${makes}.` : $t`Niemand macht ${ITEMS[it].name} – kauf ${makes}!`), makers(it).length && toBuy(makers(it)[0]));
     }
     if (!s) continue;
     const bu = bestUser(it, true, true), best = bestUser(it, false);
@@ -1829,7 +1832,13 @@ function openPlan(tipsOnly) { // tipsOnly: nur die Tipp-Liste neu (1×/s), Rest 
     box.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { const k = b.dataset.kind; tipOff.has(k) ? tipOff.delete(k) : tipOff.add(k); openPlan(true); });
     box.querySelectorAll('[data-tip]').forEach(li => li.onclick = () => { $('#plan').hidden = true; shown[li.dataset.tip].go(); });
   };
-  if (tipsOnly) { const box = $('#plan .tipbox'); if (box) { box.outerHTML = tipsHtml; bindTips($('#plan .tipbox')); } return; }
+  if (tipsOnly) { const box = $('#plan .tipbox'); if (box) { box.outerHTML = tipsHtml; bindTips($('#plan .tipbox')); }
+    for (const e of E) { // Pfeilfarben mitziehen, sonst widersprechen sie den frischen Tipps
+      $(`#plan [data-e="${e.a}>${e.b}"] path`)?.setAttribute('stroke', e.color);
+      if (e.color !== '#bbb') $(`#plan [data-l="${e.a}"]`)?.setAttribute('fill', e.color);
+    }
+    return;
+  }
   for (const k of vis) {
     const p = posn[k], d = THINGS[k], on = cnt[k] > 0, warn = ofType(k).some(t => t.warn);
     const full = cnt[k] * d.n / d.time * 60, uk = u[k] ?? 1; // läuft langsamer (Zutat fehlt): echt/möglich
