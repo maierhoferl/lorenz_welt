@@ -1518,13 +1518,28 @@ const depth = it => { const d = THINGS[maker(it)]; return d?.in ? 1 + Math.max(.
 const catOf = k => { const d = THINGS[k]; if (d.kind === 'grow') return d.item; const it = Object.entries(d.in).sort((a, b) => b[1] - a[1])[0][0], m = maker(it); return m ? catOf(m) : it; };
 const catTabs = (cats, on, attr, dot = () => false) => `<div class="tabs cats">${cats.map(c => `<button data-${attr}="${c}" class="${c === on ? 'on' : ''}">${ITEMS[c].icon} ${ITEMS[c].name}${dot(c) ? '<i class="dot"></i>' : ''}</button>`).join('')}</div>`; // dot: hier gibt es Neues
 function centerTab(el) { for (const tb of el.querySelectorAll('.tabs')) { const on = tb.querySelector('.on'); if (on && tb.scrollWidth > tb.clientWidth) tb.scrollLeft = on.offsetLeft - (tb.clientWidth - on.offsetWidth) / 2; } } // aktiver Reiter sichtbar (Handy: wischbare Reihe)
+// Laden-Karte: läuft die Ware von k unter, passend oder über Bedarf – und wie viele Stück fehlen (gleiche Regel und Farben wie die Ketten-Pfeile)
+function balance(k) {
+  const d = THINGS[k], { sup, dem, u, cnt } = rates(), ic = ITEMS[d.item].icon, r = v => Math.round(v * 10) / 10, pm = n => n / d.time * 60;
+  const s = sup[d.item] || 0, dm = dem[d.item] || 0, out = [];
+  if (dm && short(d.item)) {
+    const built = Object.keys(cnt).filter(m => THINGS[m].item === d.item), hungry = built.length && built.every(m => (u[m] ?? 1) < 0.9); // Hersteller warten selbst auf Zutaten → mehr davon hilft nicht
+    out.push(['#d23b2b', `▼ ${$t`zu wenig`}: ${$t`${r(s)} von ${r(dm)} ${ic}/min`}${hungry ? '' : ` · <b>${$t`noch ${Math.ceil((dm - s) / pm(d.n) - 0.01)}× kaufen`}</b>`}`]);
+  } else if (dm) out.push(s > dm * 1.1 ? ['#a86400', `▲ ${$t`zu viel`}: ${$t`${r(s)} von ${r(dm)} ${ic}/min`}`] : ['#3d8b2f', `✔ ${$t`passt`}: ${$t`${r(s)} von ${r(dm)} ${ic}/min`}`]);
+  else if (s) out.push(['#3e7bc4', `💰 ${$t`${r(s)} ${ic}/min zum Verkaufen`}`]);
+  if (d.in) { // knappste Zutat bestimmt, wie viele weitere Gebäude noch voll laufen
+    const [n, i] = Object.keys(d.in).map(i => [Math.max(0, Math.floor(((sup[i] || 0) - (dem[i] || 0)) / pm(d.in[i]) + 0.01)), i]).sort((a, b) => a[0] - b[0])[0];
+    out.push(n ? ['#3d8b2f', $t`${ITEMS[i].icon} reicht für noch ${n}×`] : ['#d23b2b', $t`${ITEMS[i].icon} reicht nicht für noch eins`]);
+  }
+  return out.map(([c, t]) => `<small class="bal" style="color:${c}">${t}</small>`).join('');
+}
 function shopList() {
   const tabs = [[], [], [], [], []];
   for (const [k, d] of Object.entries(THINGS)) {
     if (!avail(k)) continue;
     const free = freeSlot(d.area) >= 0;
     tabs[d.kind === 'grow' ? 0 : 1].push({
-      cat: catOf(k), depth: depth(d.item), icon: d.icon, name: d.name, price: d.price, info: d.info, neu: !ofType(k).length, have: ofType(k).length,
+      k, cat: catOf(k), depth: depth(d.item), icon: d.icon, name: d.name, price: d.price, info: d.info, neu: !ofType(k).length, have: ofType(k).length,
       desc: (d.kind === 'grow' ? $t`Gibt ${d.n} ${ITEMS[d.item].icon} alle ${d.time} s` : recipe(d)) + ` · 1 ${ITEMS[d.item].icon} = ${ITEMS[d.item].price} ${$t`Fr.`}`, // Wert der Ware beim Händler
       note: free ? $t`kommt auf: ${AREAS[d.area].name}` : $t`⚠️ Kein Platz – kauf mehr Land!`, can: free,
       buy: () => {
@@ -1616,7 +1631,7 @@ function openShop() {
     const w = norm(shopQ).split(/\s+/).filter(Boolean);
     const R = w.length ? tabs.flat().filter(it => { const h = norm(`${it.name} ${it.desc} ${it.note || ''}`); return w.every(x => h.includes(x)); }) : L;
     el.querySelectorAll('.tabs').forEach(t => t.hidden = !!w.length);
-    body.innerHTML = R.length ? `<div class="cards">${R.map((it, i) => `<div class="card">${it.have ? `<span class="have" title="${$t`Hast du schon ${it.have}×`}">${it.have}×</span>` : ''}<div class="ic">${it.icon}${it.neu ? `<span class="neu">${$t`Neu`}</span>` : ''}</div><b>${it.name}</b><small>${it.desc}</small>${it.note ? `<small>${it.note}</small>` : ''}
+    body.innerHTML = R.length ? `<div class="cards">${R.map((it, i) => `<div class="card">${it.have ? `<span class="have" title="${$t`Hast du schon ${it.have}×`}">${it.have}×</span>` : ''}<div class="ic">${it.icon}${it.neu ? `<span class="neu">${$t`Neu`}</span>` : ''}</div><b>${it.name}</b><small>${it.desc}</small>${it.note ? `<small>${it.note}</small>` : ''}${it.k ? balance(it.k) : ''}
     <div class="more" hidden>${it.info}</div>
     <div class="row">${it.price ? `<span class="price">${it.price} ${$t`Fr.`}</span>` : '<span class="price"></span>'}<button class="i" data-info="${i}">ℹ️</button>${it.cat ? `<button class="i" data-kette="${i}" title="${$t`Zur Kette`}">🔗</button>` : ''}${it.buy ? `<button class="k" data-buy="${i}" data-price="${it.price}" ${it.can ? 'data-can' : ''} ${!it.can || G.money < it.price ? 'disabled' : ''}>${$t`Kaufen`}</button>` : ''}</div></div>`).join('')}</div>` : `<p class="nodata">${$t`Nichts gefunden 🤷`}</p>`;
     body.querySelectorAll('[data-info]').forEach(b => b.onclick = () => { const m = b.closest('.card').querySelector('.more'); m.hidden = !m.hidden; });
